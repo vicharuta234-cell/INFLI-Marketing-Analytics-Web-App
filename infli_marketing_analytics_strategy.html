@@ -1,0 +1,2194 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>INFLI Marketing Analytics & Strategy</title>
+
+  <!-- Google Fonts: Prompt สำหรับหัวข้อและ UI ภาษาไทยที่ทันสมัย -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Prompt:wght@300;400;500;600;700&display=swap" rel="stylesheet" />
+
+  <!-- Tailwind CSS CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: { sans: ['Prompt', 'sans-serif'] },
+          colors: {
+            infli: {
+              blue: '#2563EB',
+              teal: '#0D9488',
+              purple: '#7C3AED',
+              orange: '#F97316',
+              bg: '#F4F7FB'
+            }
+          }
+        }
+      }
+    }
+  </script>
+
+  <!-- CDN Libraries: SheetJS, PapaParse, Chart.js, Lucide Icons -->
+  <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/papaparse@5.4.1/papaparse.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+  <script src="https://unpkg.com/lucide@latest"></script>
+
+  <style>
+    body { font-family: 'Prompt', sans-serif; background-color: #F4F7FB; color: #1E293B; }
+    .glass-card {
+      background: rgba(255, 255, 255, 0.96);
+      border: 1px solid #E2E8F0;
+      box-shadow: 0 4px 20px -2px rgba(15, 23, 42, 0.04);
+      border-radius: 1rem;
+    }
+    .nav-item.active {
+      background: linear-gradient(135deg, #2563EB 0%, #0D9488 100%);
+      color: white;
+      box-shadow: 0 4px 12px rgba(37, 99, 235, 0.25);
+    }
+    .custom-scrollbar::-webkit-scrollbar { width: 6px; height: 6px; }
+    .custom-scrollbar::-webkit-scrollbar-track { background: #F1F5F9; }
+    .custom-scrollbar::-webkit-scrollbar-thumb { background: #CBD5E1; border-radius: 9999px; }
+    .custom-scrollbar::-webkit-scrollbar-thumb:hover { background: #94A3B8; }
+    @media print { .no-print { display: none !important; } }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col md:flex-row overflow-x-hidden">
+
+  <!-- Toast / Message Box -->
+  <div id="toast-container" class="fixed top-4 right-4 z-[100] flex flex-col gap-2 max-w-sm"></div>
+
+  <!-- Loading Overlay -->
+  <div id="loading-overlay" class="fixed inset-0 bg-slate-900/50 backdrop-blur-sm z-[90] hidden items-center justify-center">
+    <div class="bg-white rounded-2xl p-6 shadow-2xl flex flex-col items-center gap-3 max-w-xs text-center">
+      <div class="w-10 h-10 border-4 border-blue-200 border-t-blue-600 rounded-full animate-spin"></div>
+      <div class="font-semibold text-slate-800" id="loading-text">กำลังประมวลผลข้อมูลในเบราว์เซอร์...</div>
+      <div class="text-xs text-slate-500">ไม่มีการส่งไฟล์ออกไปยังเซิร์ฟเวอร์ภายนอก</div>
+    </div>
+  </div>
+
+  <!-- Mobile Top Header -->
+  <header class="md:hidden bg-white border-b border-slate-200 px-4 py-3 flex items-center justify-between sticky top-0 z-40 no-print">
+    <div class="flex items-center gap-2.5">
+      <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-blue-600 to-teal-500 flex items-center justify-center text-white font-bold shadow-md">IN</div>
+      <div>
+        <div class="font-bold text-slate-800 leading-tight text-sm">INFLI Analytics</div>
+        <div class="text-[11px] text-slate-500">Marketing & Strategy</div>
+      </div>
+    </div>
+    <button onclick="toggleSidebar()" class="p-2 rounded-lg bg-slate-100 text-slate-700 hover:bg-slate-200">
+      <i data-lucide="menu" class="w-5 h-5"></i>
+    </button>
+  </header>
+
+  <!-- Sidebar Overlay (Mobile) -->
+  <div id="sidebar-backdrop" onclick="toggleSidebar()" class="fixed inset-0 bg-slate-900/40 z-40 hidden md:hidden"></div>
+
+  <!-- Left Sidebar -->
+  <aside id="sidebar" class="fixed md:sticky top-0 left-0 h-screen w-72 bg-white border-r border-slate-200 z-50 transform -translate-x-full md:translate-x-0 transition-transform duration-200 flex flex-col no-print">
+    <div class="p-5 border-b border-slate-100 flex items-center justify-between">
+      <div class="flex items-center gap-3">
+        <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-blue-600 via-teal-500 to-purple-600 flex items-center justify-center text-white font-bold text-lg shadow-md">IN</div>
+        <div>
+          <h1 class="font-bold text-slate-800 leading-tight">INFLI Analytics</h1>
+          <p class="text-[11px] text-slate-500">Marketing & Strategy Studio</p>
+        </div>
+      </div>
+      <button onclick="toggleSidebar()" class="md:hidden p-1.5 rounded-lg hover:bg-slate-100">
+        <i data-lucide="x" class="w-5 h-5 text-slate-500"></i>
+      </button>
+    </div>
+
+    <!-- Import Trigger Button -->
+    <div class="p-4 border-b border-slate-100">
+      <button onclick="openImportModal()" class="w-full py-2.5 px-4 rounded-xl bg-gradient-to-r from-blue-600 to-teal-500 hover:from-blue-700 hover:to-teal-600 text-white font-medium text-sm shadow-md flex items-center justify-center gap-2 transition">
+        <i data-lucide="upload-cloud" class="w-4 h-4"></i>
+        <span>นำเข้าไฟล์ / จัดการข้อมูล</span>
+      </button>
+      <div id="data-status-badge" class="mt-2.5 px-3 py-1.5 rounded-lg bg-slate-100 text-slate-600 text-xs flex items-center justify-between">
+        <span>สถานะ: ยังไม่มีข้อมูล</span>
+        <span class="w-2 h-2 rounded-full bg-slate-400"></span>
+      </div>
+    </div>
+
+    <!-- Navigation Menu -->
+    <nav class="flex-1 overflow-y-auto custom-scrollbar p-3 space-y-1">
+      <div class="px-3 py-1.5 text-[11px] font-semibold text-slate-400 uppercase tracking-wider">เมนูหลัก</div>
+      <button onclick="switchPage('overview')" data-page="overview" class="nav-item active w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-medium text-slate-600 hover:bg-slate-100 transition">
+        <i data-lucide="layout-dashboard" class="w-4 h-4"></i><span>1. ภาพรวมธุรกิจ</span>
+      </button>
+      <button onclick="switchPage('customers')" data-page="customers" class="nav-item w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-medium text-slate-600 hover:bg-slate-100 transition">
+        <i data-lucide="users" class="w-4 h-4"></i><span>2. วิเคราะห์ลูกค้า</span>
+      </button>
+      <button onclick="switchPage('services')" data-page="services" class="nav-item w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-medium text-slate-600 hover:bg-slate-100 transition">
+        <i data-lucide="flask-conical" class="w-4 h-4"></i><span>3. ผลิตภัณฑ์ บริการ & พื้นที่</span>
+      </button>
+      <button onclick="switchPage('facebook')" data-page="facebook" class="nav-item w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-medium text-slate-600 hover:bg-slate-100 transition">
+        <i data-lucide="share-2" class="w-4 h-4"></i><span>4. Facebook Insights</span>
+      </button>
+      <button onclick="switchPage('strategy')" data-page="strategy" class="nav-item w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-medium text-slate-600 hover:bg-slate-100 transition">
+        <i data-lucide="lightbulb" class="w-4 h-4"></i><span>5. กลยุทธ์การตลาด</span>
+      </button>
+      <button onclick="switchPage('campaign')" data-page="campaign" class="nav-item w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-medium text-slate-600 hover:bg-slate-100 transition">
+        <i data-lucide="sparkles" class="w-4 h-4"></i><span>6. Campaign Studio</span>
+      </button>
+      <button onclick="switchPage('tools')" data-page="tools" class="nav-item w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-medium text-slate-600 hover:bg-slate-100 transition">
+        <i data-lucide="sigma" class="w-4 h-4"></i><span>7. เครื่องมือวิเคราะห์เพิ่มเติม</span>
+      </button>
+
+      <div class="pt-3 mt-3 border-t border-slate-100 px-3 py-1.5 text-[11px] font-semibold text-slate-400 uppercase tracking-wider">ระบบและคุณภาพข้อมูล</div>
+      <button onclick="switchPage('quality')" data-page="quality" class="nav-item w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-medium text-slate-600 hover:bg-slate-100 transition">
+        <i data-lucide="shield-check" class="w-4 h-4"></i><span>ตรวจสอบคุณภาพข้อมูล</span>
+      </button>
+      <button onclick="switchPage('guide')" data-page="guide" class="nav-item w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-medium text-slate-600 hover:bg-slate-100 transition">
+        <i data-lucide="book-open" class="w-4 h-4"></i><span>คู่มือการใช้งาน</span>
+      </button>
+    </nav>
+
+    <div class="p-3 border-t border-slate-100 text-[11px] text-slate-400 text-center">
+      ประมวลผลในเครื่อง 100% (Client-side)<br />ไม่ส่งข้อมูลลูกค้าออกภายนอก
+    </div>
+  </aside>
+
+  <!-- Main Content Area -->
+  <main class="flex-1 min-w-0 flex flex-col">
+    <!-- Top Filter Bar -->
+    <div id="global-filter-bar" class="bg-white/90 backdrop-blur border-b border-slate-200 px-4 md:px-6 py-3 sticky top-0 md:top-0 z-30 no-print hidden">
+      <div class="flex flex-wrap items-center gap-2.5 justify-between">
+        <div class="flex flex-wrap items-center gap-2">
+          <span class="text-xs font-semibold text-slate-500 flex items-center gap-1 mr-1">
+            <i data-lucide="filter" class="w-3.5 h-3.5"></i> ตัวกรอง:
+          </span>
+          <select id="filter-year" onchange="applyFilters()" class="text-xs bg-slate-50 border border-slate-200 rounded-lg px-2.5 py-1.5 font-medium text-slate-700 focus:outline-none focus:ring-2 focus:ring-blue-500">
+            <option value="all">ทุกปีงบประมาณ</option>
+          </select>
+          <select id="filter-cust-type" onchange="applyFilters()" class="text-xs bg-slate-50 border border-slate-200 rounded-lg px-2.5 py-1.5 font-medium text-slate-700 focus:outline-none focus:ring-2 focus:ring-blue-500">
+            <option value="all">ทุกประเภทลูกค้า</option>
+          </select>
+          <select id="filter-service" onchange="applyFilters()" class="text-xs bg-slate-50 border border-slate-200 rounded-lg px-2.5 py-1.5 font-medium text-slate-700 focus:outline-none focus:ring-2 focus:ring-blue-500">
+            <option value="all">ทุกประเภทบริการ</option>
+          </select>
+          <select id="filter-sample" onchange="applyFilters()" class="text-xs bg-slate-50 border border-slate-200 rounded-lg px-2.5 py-1.5 font-medium text-slate-700 focus:outline-none focus:ring-2 focus:ring-blue-500">
+            <option value="all">ทุกประเภทตัวอย่าง</option>
+          </select>
+          <select id="filter-province" onchange="applyFilters()" class="text-xs bg-slate-50 border border-slate-200 rounded-lg px-2.5 py-1.5 font-medium text-slate-700 focus:outline-none focus:ring-2 focus:ring-blue-500">
+            <option value="all">ทุกจังหวัด</option>
+          </select>
+          <button onclick="resetFilters()" class="text-xs text-blue-600 hover:text-blue-800 px-2 py-1 rounded-lg hover:bg-blue-50 font-medium">ล้างตัวกรอง</button>
+        </div>
+        <div id="demo-badge" class="hidden px-2.5 py-1 rounded-full bg-amber-100 text-amber-800 border border-amber-300 text-xs font-semibold flex items-center gap-1">
+          <i data-lucide="alert-triangle" class="w-3.5 h-3.5"></i> ข้อมูลตัวอย่างจำลอง (ไม่ใช่ข้อมูลจริงของ INFLI)
+        </div>
+      </div>
+    </div>
+
+    <!-- Page Container -->
+    <div id="page-content" class="p-4 md:p-6 max-w-[1440px] w-full mx-auto flex-1">
+      <!-- Dynamic Content Rendered Here -->
+    </div>
+  </main>
+
+  <!-- Data Import Modal -->
+  <div id="import-modal" class="fixed inset-0 bg-slate-900/50 backdrop-blur-sm z-[80] hidden items-center justify-center p-4">
+    <div class="bg-white rounded-2xl shadow-2xl max-w-2xl w-full max-h-[90vh] flex flex-col overflow-hidden">
+      <div class="px-6 py-4 border-b border-slate-200 flex items-center justify-between bg-slate-50">
+        <div>
+          <h2 class="text-lg font-bold text-slate-800">นำเข้าไฟล์และจัดการข้อมูล</h2>
+          <p class="text-xs text-slate-500">ประมวลผลในเบราว์เซอร์ 100% เพื่อความเป็นส่วนตัวของข้อมูลห้องปฏิบัติการ</p>
+        </div>
+        <button onclick="closeImportModal()" class="p-2 rounded-lg hover:bg-slate-200 text-slate-500">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+
+      <div class="p-6 overflow-y-auto custom-scrollbar space-y-5">
+        <!-- Excel Logbook Upload -->
+        <div>
+          <h3 class="text-sm font-semibold text-slate-800 mb-2 flex items-center gap-2">
+            <span class="w-6 h-6 rounded-full bg-blue-100 text-blue-700 flex items-center justify-center text-xs font-bold">1</span>
+            อัปโหลดไฟล์ Excel Logbook (.xlsx, .xls) — เลือกได้หลายไฟล์
+          </h3>
+          <label id="dropzone-excel" class="border-2 border-dashed border-blue-300 bg-blue-50/50 hover:bg-blue-50 rounded-xl p-6 flex flex-col items-center justify-center cursor-pointer transition text-center">
+            <i data-lucide="file-spreadsheet" class="w-10 h-10 text-blue-600 mb-2"></i>
+            <div class="text-sm font-medium text-slate-700">คลิกเพื่อเลือกไฟล์ หรือลากไฟล์ Excel มาวางที่นี่</div>
+            <div class="text-xs text-slate-500 mt-1">รองรับ (67) Central, (68) Central, (69) INFLI และชีต customer, Sample, parameter</div>
+            <input type="file" id="excel-input" accept=".xlsx,.xls" multiple class="hidden" onchange="handleExcelFiles(this.files)" />
+          </label>
+          <div id="excel-file-list" class="mt-2 space-y-1.5"></div>
+        </div>
+
+        <!-- Facebook CSV Upload -->
+        <div>
+          <h3 class="text-sm font-semibold text-slate-800 mb-2 flex items-center gap-2">
+            <span class="w-6 h-6 rounded-full bg-purple-100 text-purple-700 flex items-center justify-center text-xs font-bold">2</span>
+            อัปโหลดไฟล์ Facebook Insights CSV (จาก Meta Business Suite)
+          </h3>
+          <label id="dropzone-fb" class="border-2 border-dashed border-purple-300 bg-purple-50/50 hover:bg-purple-50 rounded-xl p-5 flex flex-col items-center justify-center cursor-pointer transition text-center">
+            <i data-lucide="bar-chart-3" class="w-8 h-8 text-purple-600 mb-2"></i>
+            <div class="text-sm font-medium text-slate-700">คลิกเพื่อเลือกไฟล์ CSV หรือลากไฟล์มาวาง</div>
+            <div class="text-xs text-slate-500 mt-1">แยกต่างหากจาก Logbook (ไม่เชื่อมผู้ชม Facebook กับ Customer ID)</div>
+            <input type="file" id="fb-input" accept=".csv" class="hidden" onchange="handleFacebookFile(this.files[0])" />
+          </label>
+          <div id="fb-file-info" class="mt-2 text-xs text-purple-700 font-medium"></div>
+        </div>
+
+        <!-- Demo & Clear Actions -->
+        <div class="pt-4 border-t border-slate-200 flex flex-wrap items-center justify-between gap-3">
+          <button onclick="loadDemoData()" class="px-4 py-2 rounded-xl bg-amber-50 hover:bg-amber-100 text-amber-800 border border-amber-300 text-xs font-semibold flex items-center gap-2 transition">
+            <i data-lucide="flask-round" class="w-4 h-4"></i>
+            โหลดข้อมูลตัวอย่างจำลองเพื่อดูการทำงาน
+          </button>
+          <button onclick="clearAllData()" class="px-4 py-2 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 text-xs font-semibold flex items-center gap-2 transition">
+            <i data-lucide="trash-2" class="w-4 h-4"></i>
+            ล้างข้อมูลทั้งหมด
+          </button>
+        </div>
+      </div>
+
+      <div class="px-6 py-3 bg-slate-50 border-t border-slate-200 flex justify-end">
+        <button onclick="closeImportModal()" class="px-5 py-2 rounded-xl bg-slate-800 hover:bg-slate-900 text-white text-sm font-medium">เสร็จสิ้นและดูผลวิเคราะห์</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Customer Detail Drawer / Modal -->
+  <div id="customer-modal" class="fixed inset-0 bg-slate-900/50 backdrop-blur-sm z-[85] hidden items-center justify-center p-4">
+    <div class="bg-white rounded-2xl shadow-2xl max-w-4xl w-full max-h-[92vh] flex flex-col overflow-hidden">
+      <div class="px-6 py-4 border-b border-slate-200 flex items-center justify-between bg-gradient-to-r from-blue-50 to-teal-50">
+        <div>
+          <h2 id="cust-modal-title" class="text-lg font-bold text-slate-800">รายละเอียดลูกค้า</h2>
+          <p id="cust-modal-subtitle" class="text-xs text-slate-600"></p>
+        </div>
+        <button onclick="closeCustomerModal()" class="p-2 rounded-lg hover:bg-white/80 text-slate-600">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+      <div id="cust-modal-body" class="p-6 overflow-y-auto custom-scrollbar space-y-5"></div>
+    </div>
+  </div>
+
+  <!-- Generic Detail Modal (for Cross-tab / Cohort / Drilldown) -->
+  <div id="detail-modal" class="fixed inset-0 bg-slate-900/50 backdrop-blur-sm z-[85] hidden items-center justify-center p-4">
+    <div class="bg-white rounded-2xl shadow-2xl max-w-2xl w-full max-h-[85vh] flex flex-col overflow-hidden">
+      <div class="px-5 py-4 border-b border-slate-200 flex items-center justify-between bg-slate-50">
+        <h3 id="detail-modal-title" class="font-bold text-slate-800">รายละเอียด</h3>
+        <button onclick="closeDetailModal()" class="p-1.5 rounded-lg hover:bg-slate-200 text-slate-500">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+      <div id="detail-modal-body" class="p-5 overflow-y-auto custom-scrollbar text-sm"></div>
+    </div>
+  </div>
+
+  <script>
+    // =========================================================
+    // GLOBAL APPLICATION STATE
+    // =========================================================
+    const APP = {
+      currentPage: 'overview',
+      isDemo: false,
+      excelFiles: [], // { id, name, active, yearHint, sheets, jobs, rawCounts, quality }
+      allJobs: [],    // Merged jobs (1 Test ID = 1 Job)
+      filteredJobs: [],
+      fbPosts: [],
+      fbFileName: '',
+      fbHasClicks: false,
+      fbPostCategories: {}, // postId -> category override
+      charts: {},     // Active Chart.js instances
+      selectedCustTypeDrill: null,
+      custSearch: '',
+      custSort: { key: 'revenue', dir: 'desc' },
+      filters: {
+        year: 'all',
+        custType: 'all',
+        service: 'all',
+        sample: 'all',
+        province: 'all'
+      }
+    };
+
+    const PALETTE = ['#2563EB', '#0D9488', '#7C3AED', '#F97316', '#EC4899', '#10B981', '#EAB308', '#6366F1', '#14B8A6', '#F43F5E'];
+
+    // =========================================================
+    // UTILITIES
+    // =========================================================
+    function showToast(msg, type = 'info') {
+      const container = document.getElementById('toast-container');
+      const colors = {
+        info: 'bg-blue-600 text-white',
+        success: 'bg-teal-600 text-white',
+        warning: 'bg-amber-500 text-white',
+        error: 'bg-rose-600 text-white'
+      };
+      const el = document.createElement('div');
+      el.className = `${colors[type] || colors.info} px-4 py-3 rounded-xl shadow-lg text-xs font-medium flex items-center gap-2 transition-all duration-300`;
+      el.innerHTML = `<span>${msg}</span>`;
+      container.appendChild(el);
+      setTimeout(() => { el.style.opacity = '0'; setTimeout(() => el.remove(), 300); }, 3500);
+    }
+
+    function showLoading(text = 'กำลังประมวลผล...') {
+      document.getElementById('loading-text').textContent = text;
+      const el = document.getElementById('loading-overlay');
+      el.classList.remove('hidden');
+      el.classList.add('flex');
+    }
+
+    function hideLoading() {
+      const el = document.getElementById('loading-overlay');
+      el.classList.add('hidden');
+      el.classList.remove('flex');
+    }
+
+    function fmtNum(n, dec = 0) {
+      if (n === null || n === undefined || Number.isNaN(n)) return '-';
+      return Number(n).toLocaleString('th-TH', { minimumFractionDigits: dec, maximumFractionDigits: dec });
+    }
+
+    function fmtPct(num, den, dec = 1) {
+      if (!den || den === 0) return 'เปรียบเทียบไม่ได้';
+      return ((num / den) * 100).toFixed(dec) + '%';
+    }
+
+    function isInvalidId(val) {
+      if (val === null || val === undefined) return true;
+      const s = String(val).trim().toUpperCase();
+      return s === '' || s === 'NA' || s === 'N/A' || s === '-' || s === 'NULL' || s === 'NONE' || s === 'ไม่มี';
+    }
+
+    function parseNum(val) {
+      if (val === null || val === undefined || val === '') return { value: null, isTextNum: false };
+      if (typeof val === 'number') return { value: Number.isNaN(val) ? null : val, isTextNum: false };
+      const cleaned = String(val).replace(/,/g, '').replace(/[^\d.-]/g, '').trim();
+      if (cleaned === '') return { value: null, isTextNum: false };
+      const num = Number(cleaned);
+      return { value: Number.isNaN(num) ? null : num, isTextNum: true };
+    }
+
+    function parseDate(val) {
+      if (!val) return null;
+      if (val instanceof Date && !isNaN(val)) return val;
+      if (typeof val === 'number') {
+        // Excel serial date
+        const d = new Date(Math.round((val - 25569) * 86400 * 1000));
+        return isNaN(d) ? null : d;
+      }
+      const s = String(val).trim();
+      const d = new Date(s);
+      if (!isNaN(d)) {
+        // Convert BE year to CE if > 2400
+        if (d.getFullYear() > 2400) d.setFullYear(d.getFullYear() - 543);
+        return d;
+      }
+      // Try DD/MM/YYYY
+      const m = s.match(/^(\d{1,2})[\/\-](\d{1,2})[\/\-](\d{4})$/);
+      if (m) {
+        let y = parseInt(m[3], 10);
+        if (y > 2400) y -= 543;
+        return new Date(y, parseInt(m[2], 10) - 1, parseInt(m[1], 10));
+      }
+      return null;
+    }
+
+    function getThaiYear(dateObj, fallback = 'ไม่ระบุปี') {
+      if (!dateObj) return fallback;
+      const y = dateObj.getFullYear();
+      const m = dateObj.getMonth() + 1; // 1-12
+      // Thai fiscal year starts Oct 1
+      const fyCE = m >= 10 ? y + 1 : y;
+      return String(fyCE + 543);
+    }
+
+    function formatDateTH(dateObj) {
+      if (!dateObj) return '-';
+      const d = String(dateObj.getDate()).padStart(2, '0');
+      const m = String(dateObj.getMonth() + 1).padStart(2, '0');
+      const y = dateObj.getFullYear() + 543;
+      return `${d}/${m}/${y}`;
+    }
+
+    function findCol(row, candidates) {
+      const keys = Object.keys(row || {});
+      for (const c of candidates) {
+        const lc = c.toLowerCase();
+        const exact = keys.find(k => k.trim().toLowerCase() === lc);
+        if (exact !== undefined) return exact;
+      }
+      for (const c of candidates) {
+        const lc = c.toLowerCase();
+        const partial = keys.find(k => k.trim().toLowerCase().includes(lc));
+        if (partial !== undefined) return partial;
+      }
+      return null;
+    }
+
+    function destroyChart(id) {
+      if (APP.charts[id]) {
+        APP.charts[id].destroy();
+        delete APP.charts[id];
+      }
+    }
+
+    function destroyAllCharts() {
+      Object.keys(APP.charts).forEach(destroyChart);
+    }
+
+    function copyText(text) {
+      const ta = document.createElement('textarea');
+      ta.value = text;
+      ta.style.position = 'fixed';
+      ta.style.left = '-9999px';
+      document.body.appendChild(ta);
+      ta.select();
+      try {
+        document.execCommand('copy');
+        showToast('คัดลอกข้อความเรียบร้อยแล้ว', 'success');
+      } catch (e) {
+        showToast('ไม่สามารถคัดลอกได้ กรุณาคัดลอกด้วยตนเอง', 'warning');
+      }
+      document.body.removeChild(ta);
+    }
+
+    // =========================================================
+    // UI NAVIGATION & MODALS
+    // =========================================================
+    function toggleSidebar() {
+      const sb = document.getElementById('sidebar');
+      const bd = document.getElementById('sidebar-backdrop');
+      sb.classList.toggle('-translate-x-full');
+      bd.classList.toggle('hidden');
+    }
+
+    function switchPage(page) {
+      APP.currentPage = page;
+      document.querySelectorAll('.nav-item').forEach(btn => {
+        btn.classList.toggle('active', btn.dataset.page === page);
+      });
+      if (window.innerWidth < 768) {
+        document.getElementById('sidebar').classList.add('-translate-x-full');
+        document.getElementById('sidebar-backdrop').classList.add('hidden');
+      }
+      renderCurrentPage();
+    }
+
+    function openImportModal() {
+      const m = document.getElementById('import-modal');
+      m.classList.remove('hidden');
+      m.classList.add('flex');
+      renderImportFileList();
+    }
+    function closeImportModal() {
+      const m = document.getElementById('import-modal');
+      m.classList.add('hidden');
+      m.classList.remove('flex');
+    }
+    function closeCustomerModal() {
+      const m = document.getElementById('customer-modal');
+      m.classList.add('hidden');
+      m.classList.remove('flex');
+    }
+    function closeDetailModal() {
+      const m = document.getElementById('detail-modal');
+      m.classList.add('hidden');
+      m.classList.remove('flex');
+    }
+    function openDetailModal(title, html) {
+      document.getElementById('detail-modal-title').textContent = title;
+      document.getElementById('detail-modal-body').innerHTML = html;
+      const m = document.getElementById('detail-modal');
+      m.classList.remove('hidden');
+      m.classList.add('flex');
+    }
+
+    // =========================================================
+    // EXCEL LOGBOOK PARSING (1 Test ID = 1 Job)
+    // =========================================================
+    async function handleExcelFiles(fileList) {
+      if (!fileList || !fileList.length) return;
+      showLoading('กำลังอ่านไฟล์ Excel และเชื่อมโยง Test ID...');
+      APP.isDemo = false;
+
+      for (const file of Array.from(fileList)) {
+        try {
+          const buf = await file.arrayBuffer();
+          const wb = XLSX.read(buf, { type: 'array', cellDates: true });
+          const sheetNames = wb.SheetNames;
+
+          // Detect sheets
+          const custSheetName = sheetNames.find(s => s.toLowerCase().includes('customer')) || sheetNames[0];
+          const sampleSheetName = sheetNames.find(s => s.toLowerCase().includes('sample'));
+          const paramSheetName = sheetNames.find(s => s.toLowerCase().includes('param'));
+
+          const custRows = custSheetName ? XLSX.utils.sheet_to_json(wb.Sheets[custSheetName], { defval: '' }) : [];
+          const sampleRows = sampleSheetName ? XLSX.utils.sheet_to_json(wb.Sheets[sampleSheetName], { defval: '' }) : [];
+          const paramRows = paramSheetName ? XLSX.utils.sheet_to_json(wb.Sheets[paramSheetName], { defval: '' }) : [];
+
+          const yearMatch = file.name.match(/(6[0-9]|256[0-9])/);
+          const fileYearHint = yearMatch ? (yearMatch[1].length === 2 ? '25' + yearMatch[1] : yearMatch[1]) : 'ไม่ระบุปี';
+
+          const jobMap = new Map();
+          const quality = {
+            fileName: file.name,
+            sheets: sheetNames,
+            custRowsCount: custRows.length,
+            sampleRowsCount: sampleRows.length,
+            paramRowsCount: paramRows.length,
+            dupTestIdsInFile: 0,
+            missingCustId: 0,
+            missingRevenue: 0,
+            zeroRevenue: 0,
+            textRevenue: 0,
+            missingDate: 0,
+            unlinkedSample: 0,
+            unlinkedParam: 0
+          };
+
+          // 1. Parse Customer sheet
+          custRows.forEach(row => {
+            const kTestId = findCol(row, ['test id', 'testid', 'test_id', 'รหัสงาน']);
+            const testId = kTestId ? String(row[kTestId]).trim() : '';
+            if (!testId) return;
+
+            if (jobMap.has(testId)) {
+              quality.dupTestIdsInFile++;
+              return;
+            }
+
+            const kReqDate = findCol(row, ['request date', 'req date', 'วันที่ส่ง', 'วันที่ขอรับบริการ', 'received date']);
+            const kCustId = findCol(row, ['customer id', 'cust id', 'customer_id', 'รหัสลูกค้า']);
+            const kCustName = findCol(row, ['customer name', 'company name', 'company', 'ชื่อบริษัท', 'ชื่อลูกค้า']);
+            const kCustType = findCol(row, ['customer type', 'ประเภทลูกค้า']);
+            const kIndustry = findCol(row, ['industry type', 'industry', 'อุตสาหกรรม']);
+            const kRev = findCol(row, ['revenue', 'รายได้', 'ยอดเงิน', 'ค่าบริการ']);
+            const kProv = findCol(row, ['province', 'จังหวัด']);
+            const kZone = findCol(row, ['zone', 'ภูมิภาค', 'เขต']);
+            const kProject = findCol(row, ['project name', 'project', 'โครงการ']);
+
+            const dObj = kReqDate ? parseDate(row[kReqDate]) : null;
+            if (!dObj) quality.missingDate++;
+
+            const rawCustId = kCustId ? row[kCustId] : '';
+            const hasCustId = !isInvalidId(rawCustId);
+            if (!hasCustId) quality.missingCustId++;
+
+            const revParsed = kRev ? parseNum(row[kRev]) : { value: null, isTextNum: false };
+            if (revParsed.value === null) quality.missingRevenue++;
+            else if (revParsed.value === 0) quality.zeroRevenue++;
+            if (revParsed.isTextNum) quality.textRevenue++;
+
+            const year = dObj ? getThaiYear(dObj, fileYearHint) : fileYearHint;
+
+            jobMap.set(testId, {
+              testId,
+              fileName: file.name,
+              year,
+              date: dObj,
+              customerId: hasCustId ? String(rawCustId).trim() : null,
+              customerName: (kCustName && row[kCustName]) ? String(row[kCustName]).trim() : (hasCustId ? String(rawCustId).trim() : 'ไม่ระบุตัวตน'),
+              customerType: (kCustType && row[kCustType]) ? String(row[kCustType]).trim() : 'ไม่ระบุประเภท',
+              industryType: (kIndustry && row[kIndustry]) ? String(row[kIndustry]).trim() : 'ไม่ระบุอุตสาหกรรม',
+              revenue: revParsed.value, // KEEP NULL if missing!
+              province: (kProv && row[kProv]) ? String(row[kProv]).trim() : 'ไม่ระบุจังหวัด',
+              zone: (kZone && row[kZone]) ? String(row[kZone]).trim() : '',
+              projectName: (kProject && row[kProject]) ? String(row[kProject]).trim() : '',
+              sampleTypes: new Set(),
+              sampleIds: new Set(),
+              parameters: new Set(),
+              paramGroups: new Set(),
+              serviceTypes: new Set(), // In-house vs Outsource
+              laboratories: new Set(),
+              exCost: 0,
+              saveCost: 0
+            });
+          });
+
+          // 2. Link Sample sheet
+          sampleRows.forEach(row => {
+            const kTestId = findCol(row, ['test id', 'testid', 'test_id', 'รหัสงาน']);
+            const testId = kTestId ? String(row[kTestId]).trim() : '';
+            if (!testId || !jobMap.has(testId)) {
+              if (testId) quality.unlinkedSample++;
+              return;
+            }
+            const job = jobMap.get(testId);
+            const kSampleType = findCol(row, ['sample type', 'ประเภทตัวอย่าง']);
+            const kSampleId = findCol(row, ['sample id', 'รหัสตัวอย่าง']);
+            if (kSampleType && row[kSampleType]) job.sampleTypes.add(String(row[kSampleType]).trim());
+            if (kSampleId && row[kSampleId]) job.sampleIds.add(String(row[kSampleId]).trim());
+          });
+
+          // 3. Link Parameter sheet
+          paramRows.forEach(row => {
+            const kTestId = findCol(row, ['test id', 'testid', 'test_id', 'รหัสงาน']);
+            const testId = kTestId ? String(row[kTestId]).trim() : '';
+            if (!testId || !jobMap.has(testId)) {
+              if (testId) quality.unlinkedParam++;
+              return;
+            }
+            const job = jobMap.get(testId);
+            const kParam = findCol(row, ['parameter', 'พารามิเตอร์']);
+            const kParamGroup = findCol(row, ['parameter group', 'group', 'กลุ่มบริการ', 'กลุ่มพารามิเตอร์']);
+            const kService = findCol(row, ['service type', 'ลักษณะบริการ', 'ทำเอง', 'ส่งต่อ']);
+            const kLab = findCol(row, ['laboratory', 'lab', 'ห้องปฏิบัติการ']);
+            const kExCost = findCol(row, ['ex testing cost', 'ex cost', 'ต้นทุนส่งต่อ']);
+            const kSaveCost = findCol(row, ['save cost']);
+
+            if (kParam && row[kParam]) job.parameters.add(String(row[kParam]).trim());
+            if (kParamGroup && row[kParamGroup]) job.paramGroups.add(String(row[kParamGroup]).trim());
+            if (kService && row[kService]) job.serviceTypes.add(String(row[kService]).trim());
+            if (kLab && row[kLab]) job.laboratories.add(String(row[kLab]).trim());
+            if (kExCost) {
+              const p = parseNum(row[kExCost]);
+              if (p.value !== null) job.exCost += p.value;
+            }
+            if (kSaveCost) {
+              const p = parseNum(row[kSaveCost]);
+              if (p.value !== null) job.saveCost += p.value;
+            }
+          });
+
+          const jobs = Array.from(jobMap.values()).map(j => ({
+            ...j,
+            sampleTypes: Array.from(j.sampleTypes),
+            sampleIds: Array.from(j.sampleIds),
+            parameters: Array.from(j.parameters),
+            paramGroups: Array.from(j.paramGroups),
+            serviceTypes: Array.from(j.serviceTypes),
+            laboratories: Array.from(j.laboratories),
+            inHouseStatus: classifyInHouse(Array.from(j.serviceTypes))
+          }));
+
+          APP.excelFiles.push({
+            id: 'f_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6),
+            name: file.name,
+            active: true,
+            yearHint: fileYearHint,
+            jobs,
+            quality
+          });
+
+          showToast(`นำเข้า ${file.name} สำเร็จ (${jobs.length} งาน)`, 'success');
+        } catch (err) {
+          console.error(err);
+          showToast(`เกิดข้อผิดพลาดในการอ่านไฟล์ ${file.name}`, 'error');
+        }
+      }
+
+      rebuildDataset();
+      renderImportFileList();
+      hideLoading();
+      renderCurrentPage();
+    }
+
+    function classifyInHouse(serviceTypes) {
+      if (!serviceTypes || serviceTypes.length === 0) return 'ไม่ทราบประเภท';
+      let hasIn = false, hasOut = false;
+      for (const s of serviceTypes) {
+        const ls = s.toLowerCase();
+        if (ls.includes('in-house') || ls.includes('inhouse') || ls.includes('ทำเอง') || ls.includes('ภายใน')) hasIn = true;
+        else if (ls.includes('outsource') || ls.includes('ส่งต่อ') || ls.includes('ภายนอก') || ls.includes('ex')) hasOut = true;
+      }
+      if (hasIn && hasOut) return 'มีทั้งทำเองและส่งต่อ';
+      if (hasIn) return 'ทำเองอย่างเดียว';
+      if (hasOut) return 'ส่งต่ออย่างเดียว';
+      return 'ไม่ทราบประเภท';
+    }
+
+    // =========================================================
+    // FACEBOOK CSV PARSING
+    // =========================================================
+    function handleFacebookFile(file) {
+      if (!file) return;
+      showLoading('กำลังอ่านไฟล์ Facebook Insights CSV...');
+      Papa.parse(file, {
+        header: true,
+        skipEmptyLines: true,
+        complete: (res) => {
+          const rows = res.data || [];
+          APP.fbFileName = file.name;
+          APP.fbHasClicks = false;
+          APP.fbPosts = rows.map((r, idx) => {
+            const kId = findCol(r, ['id โพสต์', 'post id', 'id']);
+            const kTitle = findCol(r, ['ชื่อ', 'ข้อความ', 'title', 'description', 'message']);
+            const kDate = findCol(r, ['เวลาที่เผยแพร่', 'publish time', 'date', 'วันที่']);
+            const kLink = findCol(r, ['ลิงก์ถาวร', 'permalink', 'link', 'url']);
+            const kType = findCol(r, ['ประเภทโพสต์', 'post type', 'type']);
+            const kImp = findCol(r, ['อิมเพรสชั่น', 'impressions', 'reach', 'การเข้าถึง']);
+            const kInt = findCol(r, ['การโต้ตอบ', 'interactions', 'engagement', 'การมีส่วนร่วม']);
+            const kReact = findCol(r, ['ความรู้สึก', 'reactions', 'likes']);
+            const kComm = findCol(r, ['ความคิดเห็น', 'comments']);
+            const kShare = findCol(r, ['การแชร์', 'shares']);
+            const kSave = findCol(r, ['รายการที่บันทึก', 'saves', 'saved']);
+            const kViews = findCol(r, ['ยอดดู', 'views']);
+            const kNetFollow = findCol(r, ['ผู้ติดตามสุทธิ', 'net follows']);
+            const kClicks = findCol(r, ['คลิก', 'clicks', 'link clicks']);
+
+            if (kClicks) APP.fbHasClicks = true;
+
+            const text = kTitle ? String(r[kTitle] || '') : '';
+            const postId = kId && r[kId] ? String(r[kId]) : 'fb_' + idx;
+            const postType = kType && r[kType] ? normalizeFbType(String(r[kType])) : 'อื่น ๆ';
+            const cat = APP.fbPostCategories[postId] || autoClassifyFbTopic(text);
+
+            return {
+              id: postId,
+              text: text || '(ไม่มีข้อความ)',
+              date: kDate ? parseDate(r[kDate]) : null,
+              link: kLink ? String(r[kLink] || '') : '',
+              type: postType,
+              category: cat,
+              impressions: parseNum(kImp ? r[kImp] : 0).value || 0,
+              interactions: parseNum(kInt ? r[kInt] : 0).value || 0,
+              reactions: parseNum(kReact ? r[kReact] : 0).value || 0,
+              comments: parseNum(kComm ? r[kComm] : 0).value || 0,
+              shares: parseNum(kShare ? r[kShare] : 0).value || 0,
+              saves: parseNum(kSave ? r[kSave] : 0).value || 0,
+              views: parseNum(kViews ? r[kViews] : 0).value || 0,
+              netFollows: parseNum(kNetFollow ? r[kNetFollow] : 0).value || 0,
+              clicks: kClicks ? (parseNum(r[kClicks]).value || 0) : null
+            };
+          });
+
+          document.getElementById('fb-file-info').textContent = `อัปโหลดแล้ว: ${file.name} (${APP.fbPosts.length} โพสต์)`;
+          showToast(`นำเข้า Facebook Insights สำเร็จ (${APP.fbPosts.length} โพสต์)`, 'success');
+          hideLoading();
+          renderCurrentPage();
+        },
+        error: () => {
+          hideLoading();
+          showToast('ไม่สามารถอ่านไฟล์ CSV ได้', 'error');
+        }
+      });
+    }
+
+    function normalizeFbType(t) {
+      const lt = t.toLowerCase();
+      if (lt.includes('reel') || lt.includes('รีล')) return 'Reels';
+      if (lt.includes('video') || lt.includes('วิดีโอ')) return 'วิดีโอ';
+      if (lt.includes('photo') || lt.includes('image') || lt.includes('รูปภาพ')) return 'รูปภาพ';
+      return t || 'อื่น ๆ';
+    }
+
+    function autoClassifyFbTopic(text) {
+      const t = text.toLowerCase();
+      if (/ปลอดภัย|เชื้อ|จุลินทรีย์|โลหะหนัก|ปนเปื้อน|fda|อย\.|gmp|haccp|food safety/.test(t)) return 'ความปลอดภัยอาหาร';
+      if (/ทดสอบ|บริการ|วิเคราะห์|ราคา|lab|ห้องปฏิบัติการ|ส่งตัวอย่าง|พารามิเตอร์/.test(t)) return 'การทดสอบและบริการ';
+      if (/วิจัย|นวัตกรรม|พัฒนา|โครงการ|เทคโนโลยี|research|innovation/.test(t)) return 'งานวิจัยและนวัตกรรม';
+      if (/ความรู้|รู้หรือไม่|เคล็ดลับ|ประโยชน์|คุณค่าทางโภชนาการ|ผลิตภัณฑ์|น้ำ|อาหาร/.test(t)) return 'ความรู้ด้านผลิตภัณฑ์';
+      if (/ข่าว|กิจกรรม|อบรม|สัมมนา|ประกาศ|วันหยุด|เชิญร่วม/.test(t)) return 'ข่าวและกิจกรรม';
+      return 'อื่น ๆ';
+    }
+
+    // =========================================================
+    // DEMO DATA LOADER (Clearly Labeled as Simulation)
+    // =========================================================
+    function loadDemoData() {
+      showLoading('กำลังสร้างข้อมูลตัวอย่างจำลอง...');
+      APP.isDemo = true;
+      APP.excelFiles = [];
+
+      const custTypes = ['นิติบุคคล', 'นิติบุคคล', 'นิติบุคคล', 'มหาวิทยาลัย', 'วิสาหกิจชุมชน', 'บุคคล', 'หน่วยงานภายใน'];
+      const sampleTypes = ['อาหารแปรรูป', 'เครื่องดื่ม', 'น้ำดื่ม/น้ำแข็ง', 'เครื่องสำอาง', 'สมุนไพร/อาหารเสริม'];
+      const provinces = ['เชียงใหม่', 'เชียงใหม่', 'ลำพูน', 'กรุงเทพมหานคร', 'เชียงราย', 'ลำปาง', 'ขอนแก่น'];
+      const paramGroups = ['จุลินทรีย์', 'เคมี/โภชนาการ', 'โลหะหนัก', 'สารตกค้าง', 'อายุการเก็บรักษา'];
+
+      const companies = [];
+      for (let i = 1; i <= 45; i++) {
+        const type = custTypes[i % custTypes.length];
+        companies.push({
+          id: `CUST-${String(i).padStart(3, '0')}`,
+          name: type === 'มหาวิทยาลัย' ? `คณะวิจัยตัวอย่าง ${i}` : type === 'วิสาหกิจชุมชน' ? `วิสาหกิจชุมชนตัวอย่าง ${i}` : `บริษัทตัวอย่าง ${i} จำกัด`,
+          type,
+          province: provinces[i % provinces.length]
+        });
+      }
+
+      const jobs = [];
+      const years = [2567, 2568, 2569];
+      let jobSeq = 1;
+      years.forEach((fy, yi) => {
+        const count = 48 + yi * 12;
+        for (let j = 0; j < count; j++) {
+          const isMissingCust = Math.random() < 0.14;
+          const comp = isMissingCust ? null : companies[Math.floor(Math.pow(Math.random(), 1.35) * companies.length)];
+          const month = Math.floor(Math.random() * 12) + 1;
+          const day = Math.floor(Math.random() * 27) + 1;
+          const ceYear = fy - 543;
+          const date = new Date(ceYear, month - 1, day);
+          const sType = sampleTypes[Math.floor(Math.random() * sampleTypes.length)];
+          const pGroup = paramGroups[Math.floor(Math.random() * paramGroups.length)];
+          const isOutsource = Math.random() < (pGroup === 'โลหะหนัก' || pGroup === 'สารตกค้าง' ? 0.65 : 0.18);
+          const isMixed = !isOutsource && Math.random() < 0.12;
+          const sTypes = isMixed ? ['ทำเอง', 'ส่งต่อ'] : isOutsource ? ['ส่งต่อ'] : ['ทำเอง'];
+          const missingRev = Math.random() < 0.03;
+          const rev = missingRev ? null : Math.round((4500 + Math.random() * 28000) / 100) * 100;
+
+          jobs.push({
+            testId: `DEMO-${fy}-${String(jobSeq++).padStart(4, '0')}`,
+            fileName: `DEMO_Logbook_${fy}.xlsx`,
+            year: String(fy),
+            date,
+            customerId: comp ? comp.id : null,
+            customerName: comp ? comp.name : 'ไม่ระบุตัวตน',
+            customerType: comp ? comp.type : 'ไม่ระบุประเภท',
+            industryType: sType,
+            revenue: rev,
+            province: comp ? comp.province : 'ไม่ระบุจังหวัด',
+            zone: comp && ['เชียงใหม่', 'ลำพูน', 'เชียงราย', 'ลำปาง'].includes(comp.province) ? 'ภาคเหนือ' : 'อื่นๆ',
+            projectName: '',
+            sampleTypes: [sType],
+            sampleIds: [`S-${jobSeq}`],
+            parameters: [`${pGroup} Panel A`],
+            paramGroups: [pGroup],
+            serviceTypes: sTypes,
+            laboratories: ['INFLI Lab'],
+            exCost: isOutsource ? Math.round((rev || 0) * 0.45) : 0,
+            saveCost: 0,
+            inHouseStatus: classifyInHouse(sTypes)
+          });
+        }
+      });
+
+      years.forEach(fy => {
+        const fyJobs = jobs.filter(j => j.year === String(fy));
+        APP.excelFiles.push({
+          id: 'demo_' + fy,
+          name: `DEMO_Logbook_${fy}.xlsx (จำลอง)`,
+          active: true,
+          yearHint: String(fy),
+          jobs: fyJobs,
+          quality: {
+            fileName: `DEMO_Logbook_${fy}.xlsx (จำลอง)`,
+            sheets: ['customer', 'Sample', 'parameter'],
+            custRowsCount: fyJobs.length,
+            sampleRowsCount: fyJobs.length,
+            paramRowsCount: fyJobs.length * 2,
+            dupTestIdsInFile: 0,
+            missingCustId: fyJobs.filter(j => !j.customerId).length,
+            missingRevenue: fyJobs.filter(j => j.revenue === null).length,
+            zeroRevenue: fyJobs.filter(j => j.revenue === 0).length,
+            textRevenue: 0,
+            missingDate: 0,
+            unlinkedSample: 0,
+            unlinkedParam: 0
+          }
+        });
+      });
+
+      // Demo Facebook posts
+      APP.fbFileName = 'DEMO_Facebook_Insights.csv (จำลอง)';
+      APP.fbHasClicks = false;
+      const topics = [
+        { type: 'Reels', text: 'เบื้องหลังการตรวจจุลินทรีย์ในอาหารแปรรูปเพื่อความปลอดภัยอาหาร #INFLI' },
+        { type: 'รูปภาพ', text: '5 พารามิเตอร์สำคัญที่ผู้ประกอบการเครื่องดื่มควรทดสอบก่อนวางจำหน่าย' },
+        { type: 'รูปภาพ', text: 'ความรู้ด้านผลิตภัณฑ์: วิธีอ่านค่าโภชนาการและอายุการเก็บรักษา' },
+        { type: 'วิดีโอ', text: 'งานวิจัยและนวัตกรรมด้านสมุนไพรไทยสู่มาตรฐานสากล' },
+        { type: 'Reels', text: 'เช็กก่อนส่ง! วิธีเก็บตัวอย่างน้ำดื่มส่งห้องปฏิบัติการให้ได้ผลแม่นยำ' },
+        { type: 'รูปภาพ', text: 'ข่าวและกิจกรรม: INFLI เปิดบ้านต้อนรับผู้ประกอบการและนักศึกษา' }
+      ];
+      APP.fbPosts = Array.from({ length: 18 }, (_, i) => {
+        const tp = topics[i % topics.length];
+        const imp = Math.round(1200 + Math.random() * 6500);
+        const inter = Math.round(imp * (tp.type === 'Reels' ? 0.032 : 0.018) * (0.7 + Math.random() * 0.6));
+        return {
+          id: `demo_fb_${i}`,
+          text: tp.text,
+          date: new Date(2026, i % 11, (i * 2) % 26 + 1),
+          link: '#',
+          type: tp.type,
+          category: autoClassifyFbTopic(tp.text),
+          impressions: imp,
+          interactions: inter,
+          reactions: Math.round(inter * 0.65),
+          comments: Math.round(inter * 0.1),
+          shares: Math.round(inter * 0.15),
+          saves: Math.round(inter * 0.1),
+          views: tp.type === 'Reels' ? Math.round(imp * 1.2) : 0,
+          netFollows: Math.round(Math.random() * 12),
+          clicks: null
+        };
+      });
+
+      rebuildDataset();
+      renderImportFileList();
+      document.getElementById('fb-file-info').textContent = `ข้อมูลตัวอย่างจำลอง: ${APP.fbPosts.length} โพสต์`;
+      hideLoading();
+      closeImportModal();
+      showToast('โหลดข้อมูลตัวอย่างจำลองเรียบร้อยแล้ว (ไม่ใช่ข้อมูลจริงของ INFLI)', 'warning');
+      renderCurrentPage();
+    }
+
+    function clearAllData() {
+      APP.isDemo = false;
+      APP.excelFiles = [];
+      APP.allJobs = [];
+      APP.filteredJobs = [];
+      APP.fbPosts = [];
+      APP.fbFileName = '';
+      APP.selectedCustTypeDrill = null;
+      document.getElementById('fb-file-info').textContent = '';
+      document.getElementById('excel-input').value = '';
+      document.getElementById('fb-input').value = '';
+      rebuildDataset();
+      renderImportFileList();
+      showToast('ล้างข้อมูลทั้งหมดเรียบร้อยแล้ว', 'info');
+      renderCurrentPage();
+    }
+
+    function renderImportFileList() {
+      const el = document.getElementById('excel-file-list');
+      if (!APP.excelFiles.length) {
+        el.innerHTML = '';
+        return;
+      }
+      el.innerHTML = APP.excelFiles.map(f => `
+        <div class="flex items-center justify-between px-3 py-2 rounded-lg border ${f.active ? 'bg-blue-50/60 border-blue-200' : 'bg-slate-50 border-slate-200 opacity-60'}">
+          <label class="flex items-center gap-2.5 cursor-pointer text-xs font-medium text-slate-700">
+            <input type="checkbox" ${f.active ? 'checked' : ''} onchange="toggleExcelFile('${f.id}')" class="rounded text-blue-600 focus:ring-blue-500" />
+            <span>${f.name}</span>
+            <span class="px-2 py-0.5 rounded-full bg-white border border-slate-200 text-[10px] text-slate-500">${f.jobs.length} งาน</span>
+          </label>
+          <button onclick="removeExcelFile('${f.id}')" class="text-slate-400 hover:text-rose-600 p-1">
+            <i data-lucide="x" class="w-3.5 h-3.5"></i>
+          </button>
+        </div>
+      `).join('');
+      lucide.createIcons();
+    }
+
+    function toggleExcelFile(id) {
+      const f = APP.excelFiles.find(x => x.id === id);
+      if (f) f.active = !f.active;
+      rebuildDataset();
+      renderImportFileList();
+      renderCurrentPage();
+    }
+
+    function removeExcelFile(id) {
+      APP.excelFiles = APP.excelFiles.filter(x => x.id !== id);
+      rebuildDataset();
+      renderImportFileList();
+      renderCurrentPage();
+    }
+
+    function rebuildDataset() {
+      const merged = [];
+      const seenIds = new Set();
+      let dupCross = 0;
+
+      APP.excelFiles.filter(f => f.active).forEach(f => {
+        f.jobs.forEach(j => {
+          if (seenIds.has(j.testId)) {
+            dupCross++;
+            return;
+          }
+          seenIds.add(j.testId);
+          merged.push(j);
+        });
+      });
+
+      APP.allJobs = merged;
+      APP.dupCrossFiles = dupCross;
+
+      // Update status badge
+      const badge = document.getElementById('data-status-badge');
+      const filterBar = document.getElementById('global-filter-bar');
+      const demoBadge = document.getElementById('demo-badge');
+
+      if (merged.length > 0 || APP.fbPosts.length > 0) {
+        badge.innerHTML = `<span>ข้อมูล: ${merged.length} งาน | ${APP.fbPosts.length} โพสต์</span><span class="w-2 h-2 rounded-full bg-teal-500"></span>`;
+        badge.className = 'mt-2.5 px-3 py-1.5 rounded-lg bg-teal-50 text-teal-800 border border-teal-200 text-xs flex items-center justify-between font-medium';
+        filterBar.classList.remove('hidden');
+        demoBadge.classList.toggle('hidden', !APP.isDemo);
+      } else {
+        badge.innerHTML = `<span>สถานะ: ยังไม่มีข้อมูล</span><span class="w-2 h-2 rounded-full bg-slate-400"></span>`;
+        badge.className = 'mt-2.5 px-3 py-1.5 rounded-lg bg-slate-100 text-slate-600 text-xs flex items-center justify-between';
+        filterBar.classList.add('hidden');
+      }
+
+      populateFilterOptions();
+      applyFilters(false);
+    }
+
+    function populateFilterOptions() {
+      const fill = (id, label, values) => {
+        const el = document.getElementById(id);
+        const prev = el.value;
+        el.innerHTML = `<option value="all">${label}</option>` + values.sort().map(v => `<option value="${v}">${v}</option>`).join('');
+        if (values.includes(prev)) el.value = prev;
+      };
+      const years = [...new Set(APP.allJobs.map(j => j.year))];
+      const cTypes = [...new Set(APP.allJobs.map(j => j.customerType))];
+      const services = [...new Set(APP.allJobs.map(j => j.inHouseStatus))];
+      const samples = [...new Set(APP.allJobs.flatMap(j => j.sampleTypes))];
+      const provs = [...new Set(APP.allJobs.map(j => j.province))];
+
+      fill('filter-year', 'ทุกปีงบประมาณ', years);
+      fill('filter-cust-type', 'ทุกประเภทลูกค้า', cTypes);
+      fill('filter-service', 'ทุกประเภทบริการ', services);
+      fill('filter-sample', 'ทุกประเภทตัวอย่าง', samples);
+      fill('filter-province', 'ทุกจังหวัด', provs);
+    }
+
+    function applyFilters(shouldRender = true) {
+      APP.filters.year = document.getElementById('filter-year').value;
+      APP.filters.custType = document.getElementById('filter-cust-type').value;
+      APP.filters.service = document.getElementById('filter-service').value;
+      APP.filters.sample = document.getElementById('filter-sample').value;
+      APP.filters.province = document.getElementById('filter-province').value;
+
+      APP.filteredJobs = APP.allJobs.filter(j => {
+        if (APP.filters.year !== 'all' && j.year !== APP.filters.year) return false;
+        if (APP.filters.custType !== 'all' && j.customerType !== APP.filters.custType) return false;
+        if (APP.filters.service !== 'all' && j.inHouseStatus !== APP.filters.service) return false;
+        if (APP.filters.sample !== 'all' && !j.sampleTypes.includes(APP.filters.sample)) return false;
+        if (APP.filters.province !== 'all' && j.province !== APP.filters.province) return false;
+        return true;
+      });
+      if (shouldRender) renderCurrentPage();
+    }
+
+    function resetFilters() {
+      ['filter-year', 'filter-cust-type', 'filter-service', 'filter-sample', 'filter-province'].forEach(id => {
+        document.getElementById(id).value = 'all';
+      });
+      applyFilters();
+    }
+
+    // =========================================================
+    // CORE ANALYTICS CALCULATIONS
+    // =========================================================
+    function computeCustomerProfiles(jobs) {
+      const map = new Map();
+      let maxDate = null;
+      jobs.forEach(j => {
+        if (j.date && (!maxDate || j.date > maxDate)) maxDate = j.date;
+        if (!j.customerId) return; // Exclude NA/empty from company aggregation
+        if (!map.has(j.customerId)) {
+          map.set(j.customerId, {
+            id: j.customerId,
+            name: j.customerName,
+            type: j.customerType,
+            province: j.province,
+            jobs: [],
+            revenue: 0,
+            hasMissingRev: false,
+            years: new Set(),
+            sampleTypes: new Set(),
+            paramGroups: new Set(),
+            inHouseStatuses: new Set()
+          });
+        }
+        const c = map.get(j.customerId);
+        c.jobs.push(j);
+        if (j.revenue !== null) c.revenue += j.revenue;
+        else c.hasMissingRev = true;
+        c.years.add(j.year);
+        j.sampleTypes.forEach(s => c.sampleTypes.add(s));
+        j.paramGroups.forEach(g => c.paramGroups.add(g));
+        c.inHouseStatuses.add(j.inHouseStatus);
+      });
+
+      const refDate = maxDate || new Date();
+      const profiles = Array.from(map.values()).map(c => {
+        c.jobs.sort((a, b) => (a.date || 0) - (b.date || 0));
+        const firstDate = c.jobs.find(j => j.date)?.date || null;
+        const lastDate = [...c.jobs].reverse().find(j => j.date)?.date || null;
+        const recencyDays = lastDate ? Math.max(0, Math.round((refDate - lastDate) / (1000 * 60 * 60 * 24))) : null;
+        const revJobs = c.jobs.filter(j => j.revenue !== null);
+        const avgRevPerJob = revJobs.length ? c.revenue / revJobs.length : null;
+        const isRepeat = c.jobs.length >= 2;
+        const isCrossYear = c.years.size >= 2;
+
+        return {
+          ...c,
+          jobCount: c.jobs.length,
+          firstDate,
+          lastDate,
+          recencyDays,
+          avgRevPerJob,
+          lastJobRev: c.jobs[c.jobs.length - 1]?.revenue ?? null,
+          isRepeat,
+          isCrossYear,
+          yearsArr: Array.from(c.years).sort(),
+          sampleTypesArr: Array.from(c.sampleTypes),
+          paramGroupsArr: Array.from(c.paramGroups),
+          inHouseArr: Array.from(c.inHouseStatuses)
+        };
+      });
+
+      // Simple RFM tiering
+      const revSorted = [...profiles].map(p => p.revenue).sort((a, b) => a - b);
+      const q75 = revSorted.length ? revSorted[Math.floor(revSorted.length * 0.75)] : 0;
+      profiles.forEach(p => {
+        if (p.isRepeat && p.revenue >= q75) p.rfm = 'บริษัทใช้ซ้ำมูลค่าสูง';
+        else if (p.isRepeat && p.recencyDays !== null && p.recencyDays > 270) p.rfm = 'เคยใช้บ่อยแต่ห่างหาย';
+        else if (p.isRepeat) p.rfm = 'บริษัทใช้ซ้ำ';
+        else p.rfm = 'บริษัทที่มีงานเดียว';
+      });
+
+      return { profiles, refDate };
+    }
+
+    function renderInterpretationBox(found, meaning, action, limit) {
+      return `
+        <div class="glass-card p-4 border-l-4 border-l-teal-500 bg-gradient-to-r from-teal-50/40 to-white">
+          <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-3 text-xs">
+            <div><span class="font-bold text-blue-700 block mb-0.5">1. สิ่งที่พบ</span><span class="text-slate-700">${found}</span></div>
+            <div><span class="font-bold text-teal-700 block mb-0.5">2. หมายความว่าอย่างไร</span><span class="text-slate-700">${meaning}</span></div>
+            <div><span class="font-bold text-purple-700 block mb-0.5">3. ควรพิจารณาทำอะไรต่อ</span><span class="text-slate-700">${action}</span></div>
+            <div><span class="font-bold text-orange-700 block mb-0.5">4. ข้อจำกัด</span><span class="text-slate-600">${limit}</span></div>
+          </div>
+        </div>
+      `;
+    }
+
+    function renderEmptyState(title = 'ยังไม่ได้นำเข้าข้อมูล Logbook', desc = 'กรุณาอัปโหลดไฟล์ Excel Logbook (.xlsx) หรือกดโหลดข้อมูลตัวอย่างจำลองเพื่อเริ่มการวิเคราะห์') {
+      return `
+        <div class="glass-card p-10 text-center max-w-xl mx-auto my-12">
+          <div class="w-16 h-16 rounded-2xl bg-blue-50 text-blue-600 flex items-center justify-center mx-auto mb-4">
+            <i data-lucide="upload-cloud" class="w-8 h-8"></i>
+          </div>
+          <h2 class="text-xl font-bold text-slate-800 mb-2">${title}</h2>
+          <p class="text-sm text-slate-500 mb-6">${desc}</p>
+          <div class="flex flex-wrap items-center justify-center gap-3">
+            <button onclick="openImportModal()" class="px-5 py-2.5 rounded-xl bg-gradient-to-r from-blue-600 to-teal-500 text-white text-sm font-semibold shadow-md hover:opacity-95 transition">อัปโหลดไฟล์ Excel / CSV</button>
+            <button onclick="loadDemoData()" class="px-5 py-2.5 rounded-xl bg-amber-50 text-amber-800 border border-amber-300 text-sm font-semibold hover:bg-amber-100 transition">โหลดข้อมูลตัวอย่างจำลอง</button>
+          </div>
+        </div>
+      `;
+    }
+
+    // =========================================================
+    // PAGE ROUTER
+    // =========================================================
+    function renderCurrentPage() {
+      destroyAllCharts();
+      const container = document.getElementById('page-content');
+      const p = APP.currentPage;
+      if (p === 'overview') renderOverviewPage(container);
+      else if (p === 'customers') renderCustomersPage(container);
+      else if (p === 'services') renderServicesPage(container);
+      else if (p === 'facebook') renderFacebookPage(container);
+      else if (p === 'strategy') renderStrategyPage(container);
+      else if (p === 'campaign') renderCampaignPage(container);
+      else if (p === 'tools') renderToolsPage(container);
+      else if (p === 'quality') renderQualityPage(container);
+      else if (p === 'guide') renderGuidePage(container);
+      lucide.createIcons();
+    }
+
+    // =========================================================
+    // PAGE 1: OVERVIEW DASHBOARD
+    // =========================================================
+    function renderOverviewPage(el) {
+      const jobs = APP.filteredJobs;
+      if (!jobs.length) { el.innerHTML = renderEmptyState(); return; }
+
+      const { profiles } = computeCustomerProfiles(jobs);
+      const totalJobs = jobs.length;
+      const revJobs = jobs.filter(j => j.revenue !== null);
+      const totalRev = revJobs.reduce((s, j) => s + j.revenue, 0);
+      const missingRev = jobs.length - revJobs.length;
+      const missingCust = jobs.filter(j => !j.customerId).length;
+      const identifiedCompanies = profiles.length;
+      const repeatCompanies = profiles.filter(p => p.isRepeat).length;
+      const repeatRateStr = fmtPct(repeatCompanies, identifiedCompanies);
+
+      // Top customer type
+      const typeCount = {};
+      jobs.forEach(j => { typeCount[j.customerType] = (typeCount[j.customerType] || 0) + 1; });
+      const topType = Object.entries(typeCount).sort((a, b) => b[1] - a[1])[0] || ['-', 0];
+
+      // Top service group
+      const pgCount = {};
+      jobs.forEach(j => j.paramGroups.forEach(g => { pgCount[g] = (pgCount[g] || 0) + 1; }));
+      const topPg = Object.entries(pgCount).sort((a, b) => b[1] - a[1])[0] || ['-', 0];
+
+      // Outsource count
+      const outsourceCount = jobs.filter(j => j.inHouseStatus === 'ส่งต่ออย่างเดียว').length;
+
+      el.innerHTML = `
+        <div class="space-y-5">
+          <div class="flex flex-wrap items-end justify-between gap-3">
+            <div>
+              <h2 class="text-2xl font-bold text-slate-800">ภาพรวมธุรกิจ (Overview Dashboard)</h2>
+              <p class="text-xs text-slate-500">สรุปผลการให้บริการทดสอบห้องปฏิบัติการ INFLI จากไฟล์ที่เลือก (${totalJobs} งาน)</p>
+            </div>
+            ${missingRev > 0 ? `<div class="px-3 py-1.5 rounded-lg bg-amber-50 border border-amber-200 text-amber-800 text-xs font-medium flex items-center gap-1.5"><i data-lucide="alert-circle" class="w-4 h-4"></i> มี ${missingRev} งานที่ Revenue ว่าง (ไม่ถูกแทนเป็น 0)</div>` : ''}
+          </div>
+
+          <!-- KPI Cards -->
+          <div class="grid grid-cols-2 lg:grid-cols-4 xl:grid-cols-7 gap-3">
+            <div class="glass-card p-4 border-t-4 border-t-blue-600">
+              <div class="text-[11px] text-slate-500 font-medium">จำนวนงานทั้งหมด (Test ID)</div>
+              <div class="text-2xl font-bold text-slate-800 mt-1">${fmtNum(totalJobs)}</div>
+              <div class="text-[10px] text-slate-400 mt-1">1 Test ID = 1 งาน</div>
+            </div>
+            <div class="glass-card p-4 border-t-4 border-t-teal-600">
+              <div class="text-[11px] text-slate-500 font-medium">รายได้รวมที่บันทึก</div>
+              <div class="text-xl font-bold text-teal-700 mt-1">${fmtNum(totalRev)}</div>
+              <div class="text-[10px] text-slate-400 mt-1">หน่วยตามไฟล์</div>
+            </div>
+            <div class="glass-card p-4 border-t-4 border-t-purple-600">
+              <div class="text-[11px] text-slate-500 font-medium">บริษัทที่ระบุรหัสได้</div>
+              <div class="text-2xl font-bold text-slate-800 mt-1">${fmtNum(identifiedCompanies)}</div>
+              <div class="text-[10px] text-slate-400 mt-1">ไม่รวมค่าว่าง/NA</div>
+            </div>
+            <div class="glass-card p-4 border-t-4 border-t-indigo-500">
+              <div class="text-[11px] text-slate-500 font-medium">บริษัทที่มีงานซ้ำ</div>
+              <div class="text-2xl font-bold text-indigo-700 mt-1">${fmtNum(repeatCompanies)}</div>
+              <div class="text-[10px] text-slate-400 mt-1">≥ 2 Test ID</div>
+            </div>
+            <div class="glass-card p-4 border-t-4 border-t-emerald-500">
+              <div class="text-[11px] text-slate-500 font-medium">อัตราใช้บริการซ้ำ</div>
+              <div class="text-2xl font-bold text-emerald-700 mt-1">${repeatRateStr}</div>
+              <div class="text-[10px] text-slate-400 mt-1">${repeatCompanies} ÷ ${identifiedCompanies}</div>
+            </div>
+            <div class="glass-card p-4 border-t-4 border-t-amber-500">
+              <div class="text-[11px] text-slate-500 font-medium">งานไม่มี Customer ID</div>
+              <div class="text-2xl font-bold text-amber-600 mt-1">${fmtNum(missingCust)}</div>
+              <div class="text-[10px] text-slate-400 mt-1">${fmtPct(missingCust, totalJobs)} ของทั้งหมด</div>
+            </div>
+            <div class="glass-card p-4 border-t-4 border-t-rose-500">
+              <div class="text-[11px] text-slate-500 font-medium">งานที่ Revenue ว่าง</div>
+              <div class="text-2xl font-bold text-rose-600 mt-1">${fmtNum(missingRev)}</div>
+              <div class="text-[10px] text-slate-400 mt-1">รอตรวจสอบข้อมูล</div>
+            </div>
+          </div>
+
+          <!-- Executive Summary & Auto Interpretation -->
+          ${renderInterpretationBox(
+            `มี ${fmtNum(totalJobs)} งาน รายได้รวม ${fmtNum(totalRev)} (หน่วยตามไฟล์) จากบริษัทที่ระบุรหัสได้ ${fmtNum(identifiedCompanies)} ราย โดยมีบริษัทใช้ซ้ำ ${fmtNum(repeatCompanies)} ราย (${repeatRateStr})`,
+            `กลุ่มลูกค้าที่มีงานมากที่สุดคือ "${topType[0]}" (${topType[1]} งาน) กลุ่มบริการยอดนิยมคือ "${topPg[0]}" (${topPg[1]} งาน) และพบงานส่งต่ออย่างเดียว ${outsourceCount} งาน`,
+            `เจาะลึกกลุ่มลูกค้า "${topType[0]}" และกลุ่มที่มีงานซ้ำในหน้าวิเคราะห์ลูกค้า พร้อมตรวจสอบบริการส่งต่อที่เกิดขึ้นบ่อยเพื่อประเมินศักยภาพ`,
+            `ไม่สามารถเชื่อมงานที่ไม่มี Customer ID (${missingCust} งาน) เป็นประวัติรายบริษัทได้ และมีงานที่รายได้ว่าง ${missingRev} งาน`
+          )}
+
+          <!-- Charts Row 1 -->
+          <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
+            <div class="glass-card p-5">
+              <div class="flex items-center justify-between mb-3">
+                <h3 class="font-semibold text-slate-800 text-sm">รายได้รายเดือน (หน่วยตามไฟล์)</h3>
+                <span class="text-[10px] px-2 py-0.5 rounded bg-slate-100 text-slate-500">Logbook</span>
+              </div>
+              <div class="h-64"><canvas id="chart-ov-rev-month"></canvas></div>
+            </div>
+            <div class="glass-card p-5">
+              <div class="flex items-center justify-between mb-3">
+                <h3 class="font-semibold text-slate-800 text-sm">จำนวนงานรายเดือน (Test ID)</h3>
+                <span class="text-[10px] px-2 py-0.5 rounded bg-slate-100 text-slate-500">Logbook</span>
+              </div>
+              <div class="h-64"><canvas id="chart-ov-job-month"></canvas></div>
+            </div>
+          </div>
+
+          <!-- Charts Row 2 -->
+          <div class="grid grid-cols-1 lg:grid-cols-3 gap-4">
+            <div class="glass-card p-5">
+              <h3 class="font-semibold text-slate-800 text-sm mb-3">รายได้และจำนวนงานรายปีงบประมาณ</h3>
+              <div class="h-60"><canvas id="chart-ov-year"></canvas></div>
+            </div>
+            <div class="glass-card p-5">
+              <h3 class="font-semibold text-slate-800 text-sm mb-3">สัดส่วนประเภทลูกค้าหลัก (ตามจำนวนงาน)</h3>
+              <div class="h-60"><canvas id="chart-ov-cust-type"></canvas></div>
+            </div>
+            <div class="glass-card p-5">
+              <h3 class="font-semibold text-slate-800 text-sm mb-3">กลุ่มบริการที่มีงานมากที่สุด</h3>
+              <div class="h-60"><canvas id="chart-ov-service"></canvas></div>
+            </div>
+          </div>
+        </div>
+      `;
+
+      // Prepare monthly data
+      const monthMap = {};
+      jobs.forEach(j => {
+        if (!j.date) return;
+        const k = `${j.date.getFullYear() + 543}-${String(j.date.getMonth() + 1).padStart(2, '0')}`;
+        if (!monthMap[k]) monthMap[k] = { rev: 0, count: 0 };
+        monthMap[k].count++;
+        if (j.revenue !== null) monthMap[k].rev += j.revenue;
+      });
+      const mKeys = Object.keys(monthMap).sort();
+      const mRevs = mKeys.map(k => monthMap[k].rev);
+      const mCounts = mKeys.map(k => monthMap[k].count);
+
+      APP.charts['ov-rev-month'] = new Chart(document.getElementById('chart-ov-rev-month'), {
+        type: 'line',
+        data: {
+          labels: mKeys,
+          datasets: [{
+            label: 'รายได้ (หน่วยตามไฟล์)',
+            data: mRevs,
+            borderColor: '#0D9488',
+            backgroundColor: 'rgba(13,148,136,0.12)',
+            fill: true,
+            tension: 0.35,
+            pointRadius: 3
+          }]
+        },
+        options: {
+          responsive: true, maintainAspectRatio: false,
+          plugins: {
+            tooltip: {
+              callbacks: {
+                afterLabel: (ctx) => {
+                  const i = ctx.dataIndex;
+                  if (i === 0 || mRevs[i - 1] === 0) return 'ผลต่างจากเดือนก่อน: เปรียบเทียบไม่ได้';
+                  const diff = mRevs[i] - mRevs[i - 1];
+                  const pct = ((diff / mRevs[i - 1]) * 100).toFixed(1);
+                  return `ผลต่าง: ${diff >= 0 ? '+' : ''}${fmtNum(diff)} (${diff >= 0 ? '+' : ''}${pct}%)`;
+                }
+              }
+            }
+          }
+        }
+      });
+
+      APP.charts['ov-job-month'] = new Chart(document.getElementById('chart-ov-job-month'), {
+        type: 'bar',
+        data: {
+          labels: mKeys,
+          datasets: [{ label: 'จำนวนงาน (Test ID)', data: mCounts, backgroundColor: '#2563EB', borderRadius: 6 }]
+        },
+        options: { responsive: true, maintainAspectRatio: false }
+      });
+
+      // Yearly
+      const yMap = {};
+      jobs.forEach(j => {
+        if (!yMap[j.year]) yMap[j.year] = { rev: 0, count: 0 };
+        yMap[j.year].count++;
+        if (j.revenue !== null) yMap[j.year].rev += j.revenue;
+      });
+      const yKeys = Object.keys(yMap).sort();
+      APP.charts['ov-year'] = new Chart(document.getElementById('chart-ov-year'), {
+        type: 'bar',
+        data: {
+          labels: yKeys,
+          datasets: [
+            { label: 'รายได้ (หน่วยตามไฟล์)', data: yKeys.map(k => yMap[k].rev), backgroundColor: '#0D9488', yAxisID: 'y', borderRadius: 6 },
+            { label: 'จำนวนงาน', data: yKeys.map(k => yMap[k].count), type: 'line', borderColor: '#F97316', backgroundColor: '#F97316', yAxisID: 'y1', tension: 0.2 }
+          ]
+        },
+        options: {
+          responsive: true, maintainAspectRatio: false,
+          scales: { y: { position: 'left' }, y1: { position: 'right', grid: { drawOnChartArea: false } } }
+        }
+      });
+
+      // Customer Type Donut
+      const ctEntries = Object.entries(typeCount).sort((a, b) => b[1] - a[1]);
+      APP.charts['ov-cust-type'] = new Chart(document.getElementById('chart-ov-cust-type'), {
+        type: 'doughnut',
+        data: {
+          labels: ctEntries.map(x => x[0]),
+          datasets: [{ data: ctEntries.map(x => x[1]), backgroundColor: PALETTE }]
+        },
+        options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { position: 'bottom' } } }
+      });
+
+      // Service bar
+      const pgEntries = Object.entries(pgCount).sort((a, b) => b[1] - a[1]).slice(0, 7);
+      APP.charts['ov-service'] = new Chart(document.getElementById('chart-ov-service'), {
+        type: 'bar',
+        data: {
+          labels: pgEntries.map(x => x[0]),
+          datasets: [{ label: 'จำนวนงานที่เกี่ยวข้อง', data: pgEntries.map(x => x[1]), backgroundColor: '#7C3AED', borderRadius: 6 }]
+        },
+        options: { indexAxis: 'y', responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } } }
+      });
+    }
+
+    // =========================================================
+    // PAGE 2: CUSTOMER ANALYTICS
+    // =========================================================
+    function renderCustomersPage(el) {
+      const jobs = APP.filteredJobs;
+      if (!jobs.length) { el.innerHTML = renderEmptyState(); return; }
+
+      const { profiles, refDate } = computeCustomerProfiles(jobs);
+      const totalCompanies = profiles.length;
+      const repeatCompanies = profiles.filter(p => p.isRepeat);
+      const crossYearCompanies = profiles.filter(p => p.isCrossYear);
+
+      // Donut grouping
+      const typeMap = {};
+      profiles.forEach(p => {
+        if (!typeMap[p.type]) typeMap[p.type] = { companies: 0, jobs: 0, revenue: 0 };
+        typeMap[p.type].companies++;
+        typeMap[p.type].jobs += p.jobCount;
+        typeMap[p.type].revenue += p.revenue;
+      });
+      const typeEntries = Object.entries(typeMap).sort((a, b) => b[1].revenue - a[1].revenue);
+
+      // Filtered customer table
+      let list = [...profiles];
+      if (APP.selectedCustTypeDrill) list = list.filter(p => p.type === APP.selectedCustTypeDrill);
+      if (APP.custSearch.trim()) {
+        const q = APP.custSearch.toLowerCase();
+        list = list.filter(p => p.name.toLowerCase().includes(q) || p.id.toLowerCase().includes(q) || p.province.toLowerCase().includes(q));
+      }
+      list.sort((a, b) => {
+        const k = APP.custSort.key;
+        const dir = APP.custSort.dir === 'asc' ? 1 : -1;
+        if (k === 'name') return a.name.localeCompare(b.name) * dir;
+        return ((a[k] || 0) - (b[k] || 0)) * dir;
+      });
+
+      // Cohort calculation (by first year observed)
+      const years = [...new Set(jobs.map(j => j.year))].sort();
+      const cohorts = {};
+      profiles.forEach(p => {
+        const fy = p.yearsArr[0];
+        if (!cohorts[fy]) cohorts[fy] = { total: 0, byYear: {} };
+        cohorts[fy].total++;
+        p.yearsArr.forEach(y => {
+          cohorts[fy].byYear[y] = (cohorts[fy].byYear[y] || 0) + 1;
+        });
+      });
+
+      // Pareto top 10
+      const sortedByRev = [...profiles].sort((a, b) => b.revenue - a.revenue);
+      const totalCustRev = sortedByRev.reduce((s, p) => s + p.revenue, 0);
+      let cum = 0;
+      const top10 = sortedByRev.slice(0, 10).map(p => {
+        cum += p.revenue;
+        return { name: p.name.slice(0, 16), rev: p.revenue, cumPct: totalCustRev ? (cum / totalCustRev) * 100 : 0 };
+      });
+
+      el.innerHTML = `
+        <div class="space-y-5">
+          <div>
+            <h2 class="text-2xl font-bold text-slate-800">วิเคราะห์ลูกค้า (Customer Analytics)</h2>
+            <p class="text-xs text-slate-500">เชื่อมประวัติด้วย Customer ID (วันอ้างอิง RFM: ${formatDateTH(refDate)}) — คลิกที่สีในกราฟเพื่อกรองรายชื่อบริษัท</p>
+          </div>
+
+          <!-- Repeat Rate Summary Cards -->
+          <div class="grid grid-cols-1 md:grid-cols-4 gap-3">
+            <div class="glass-card p-4 border-l-4 border-l-blue-600">
+              <div class="text-xs text-slate-500">บริษัทที่ระบุรหัสได้ทั้งหมด</div>
+              <div class="text-2xl font-bold text-slate-800">${fmtNum(totalCompanies)} ราย</div>
+            </div>
+            <div class="glass-card p-4 border-l-4 border-l-teal-600">
+              <div class="text-xs text-slate-500">Repeat Rate (≥ 2 งานในช่วงข้อมูล)</div>
+              <div class="text-2xl font-bold text-teal-700">${fmtPct(repeatCompanies.length, totalCompanies)}</div>
+              <div class="text-[11px] text-slate-400">สูตร: ${repeatCompanies.length} ÷ ${totalCompanies} × 100</div>
+            </div>
+            <div class="glass-card p-4 border-l-4 border-l-purple-600">
+              <div class="text-xs text-slate-500">กลับมาใช้ข้ามปีงบประมาณ</div>
+              <div class="text-2xl font-bold text-purple-700">${fmtNum(crossYearCompanies.length)} ราย</div>
+              <div class="text-[11px] text-slate-400">คิดเป็น ${fmtPct(crossYearCompanies.length, totalCompanies)}</div>
+            </div>
+            <div class="glass-card p-4 border-l-4 border-l-orange-500">
+              <div class="text-xs text-slate-500">บริษัทที่มีงานเดียวในช่วงข้อมูล</div>
+              <div class="text-2xl font-bold text-orange-600">${fmtNum(totalCompanies - repeatCompanies.length)} ราย</div>
+            </div>
+          </div>
+
+          ${renderInterpretationBox(
+            `จากบริษัทที่ระบุรหัสได้ ${totalCompanies} ราย พบกลุ่มใช้ซ้ำ ${repeatCompanies.length} ราย (${fmtPct(repeatCompanies.length, totalCompanies)}) และกลุ่มมีงานเดียว ${totalCompanies - repeatCompanies.length} ราย`,
+            `กลุ่ม "${typeEntries[0]?.[0] || '-'}" สร้างรายได้ที่บันทึกสูงสุด คิดเป็น ${fmtPct(typeEntries[0]?.[1].revenue || 0, totalCustRev)} ของรายได้บริษัทที่ระบุรหัสได้`,
+            `คลิกชื่อบริษัทในตารางด้านล่างเพื่อดูประวัติ Test ID และวางแผนติดต่อติดตามกลุ่ม "เคยใช้บ่อยแต่ห่างหาย"`,
+            `งานที่ไม่มี Customer ID ไม่ถูกนำมาจัดกลุ่ม RFM หรือคำนวณ Repeat Rate และ "พบครั้งแรกในช่วงข้อมูล" ไม่ได้หมายถึงลูกค้าใหม่ตลอดชีพ`
+          )}
+
+          <!-- Donut + Pareto -->
+          <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
+            <div class="glass-card p-5">
+              <div class="flex items-center justify-between mb-2">
+                <h3 class="font-semibold text-slate-800 text-sm">สัดส่วนรายได้ตามประเภทลูกค้า (คลิกเพื่อกรอง)</h3>
+                ${APP.selectedCustTypeDrill ? `<button onclick="APP.selectedCustTypeDrill=null; renderCurrentPage();" class="text-xs text-blue-600 hover:underline">แสดงทุกกลุ่ม</button>` : ''}
+              </div>
+              <div class="h-64"><canvas id="chart-cust-donut"></canvas></div>
+            </div>
+            <div class="glass-card p-5">
+              <h3 class="font-semibold text-slate-800 text-sm mb-2">Pareto Analysis (Top 10 บริษัทที่สร้างรายได้สูงสุด)</h3>
+              <div class="h-64"><canvas id="chart-cust-pareto"></canvas></div>
+            </div>
+          </div>
+
+          <!-- Cohort Heatmap -->
+          <div class="glass-card p-5">
+            <h3 class="font-semibold text-slate-800 text-sm mb-1">Cohort Analysis (การกลับมาใช้บริการตามปีที่พบครั้งแรก)</h3>
+            <p class="text-[11px] text-slate-500 mb-3">สูตร: จำนวนบริษัทในกลุ่มปีแรกที่มีงานในปีที่ดู ÷ จำนวนบริษัทในกลุ่มปีแรก × 100</p>
+            <div class="overflow-x-auto">
+              <table class="w-full text-xs border-collapse">
+                <thead>
+                  <tr class="bg-slate-50 text-slate-600">
+                    <th class="p-2.5 text-left border border-slate-200">ปีที่พบครั้งแรก</th>
+                    <th class="p-2.5 text-center border border-slate-200">จำนวนบริษัท</th>
+                    ${years.map(y => `<th class="p-2.5 text-center border border-slate-200">ปี ${y}</th>`).join('')}
+                  </tr>
+                </thead>
+                <tbody>
+                  ${Object.keys(cohorts).sort().map(fy => `
+                    <tr>
+                      <td class="p-2.5 font-semibold border border-slate-200">ปี ${fy}</td>
+                      <td class="p-2.5 text-center border border-slate-200">${cohorts[fy].total}</td>
+                      ${years.map(y => {
+                        if (y < fy) return `<td class="p-2.5 text-center border border-slate-200 text-slate-300">-</td>`;
+                        const cnt = cohorts[fy].byYear[y] || 0;
+                        const pct = cohorts[fy].total ? Math.round((cnt / cohorts[fy].total) * 100) : 0;
+                        const alpha = Math.max(0.08, pct / 100);
+                        return `<td class="p-2.5 text-center border border-slate-200 cursor-pointer hover:ring-2 hover:ring-blue-500 font-medium" style="background: rgba(13,148,136,${alpha}); color:${pct > 55 ? '#fff' : '#0f172a'}" onclick="openCohortModal('${fy}','${y}')">${pct}% (${cnt})</td>`;
+                      }).join('')}
+                    </tr>
+                  `).join('')}
+                </tbody>
+              </table>
+            </div>
+          </div>
+
+          <!-- Customer Table -->
+          <div class="glass-card p-5">
+            <div class="flex flex-wrap items-center justify-between gap-3 mb-4">
+              <div>
+                <h3 class="font-semibold text-slate-800 text-sm">รายชื่อลูกค้า (${list.length} บริษัท) ${APP.selectedCustTypeDrill ? `<span class="text-blue-600">— กรองเฉพาะ: ${APP.selectedCustTypeDrill}</span>` : ''}</h3>
+                <p class="text-[11px] text-slate-500">คลิกชื่อบริษัทเพื่อเปิดดูประวัติการใช้บริการและกราฟแนวโน้มรายบริษัท</p>
+              </div>
+              <input type="text" value="${APP.custSearch}" oninput="APP.custSearch=this.value; renderCustomersPage(document.getElementById('page-content'));" placeholder="ค้นหาชื่อบริษัท / รหัส / จังหวัด..." class="text-xs px-3 py-2 border border-slate-200 rounded-xl w-full sm:w-64 focus:outline-none focus:ring-2 focus:ring-blue-500" />
+            </div>
+            <div class="overflow-x-auto max-h-[420px] custom-scrollbar">
+              <table class="w-full text-xs text-left border-collapse">
+                <thead class="bg-slate-50 sticky top-0 text-slate-600">
+                  <tr>
+                    <th class="p-2.5 border-b cursor-pointer" onclick="sortCust('name')">ชื่อบริษัท / รหัส</th>
+                    <th class="p-2.5 border-b">ประเภท</th>
+                    <th class="p-2.5 border-b">จังหวัด</th>
+                    <th class="p-2.5 border-b text-right cursor-pointer" onclick="sortCust('jobCount')">จำนวนงาน</th>
+                    <th class="p-2.5 border-b text-right cursor-pointer" onclick="sortCust('revenue')">รายได้สะสม</th>
+                    <th class="p-2.5 border-b text-center">กลุ่ม RFM</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  ${list.slice(0, 100).map(p => `
+                    <tr class="hover:bg-blue-50/50 border-b border-slate-100">
+                      <td class="p-2.5">
+                        <button onclick="openCustomerModal('${p.id}')" class="text-left font-semibold text-blue-700 hover:underline">${p.name}</button>
+                        <div class="text-[10px] text-slate-400">${p.id}</div>
+                      </td>
+                      <td class="p-2.5">${p.type}</td>
+                      <td class="p-2.5">${p.province}</td>
+                      <td class="p-2.5 text-right font-semibold">${p.jobCount}</td>
+                      <td class="p-2.5 text-right font-semibold text-teal-700">${fmtNum(p.revenue)} ${p.hasMissingRev ? '<span class="text-amber-500" title="มีงานที่รายได้ว่าง">*</span>' : ''}</td>
+                      <td class="p-2.5 text-center">
+                        <span class="px-2 py-0.5 rounded-full text-[10px] font-semibold ${p.rfm.includes('มูลค่าสูง') ? 'bg-emerald-100 text-emerald-800' : p.rfm.includes('ห่างหาย') ? 'bg-rose-100 text-rose-800' : p.rfm.includes('ใช้ซ้ำ') ? 'bg-blue-100 text-blue-800' : 'bg-slate-100 text-slate-700'}">${p.rfm}</span>
+                      </td>
+                    </tr>
+                  `).join('')}
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      `;
+
+      // Donut Chart with Click Drilldown
+      APP.charts['cust-donut'] = new Chart(document.getElementById('chart-cust-donut'), {
+        type: 'doughnut',
+        data: {
+          labels: typeEntries.map(x => x[0]),
+          datasets: [{ data: typeEntries.map(x => x[1].revenue), backgroundColor: PALETTE }]
+        },
+        options: {
+          responsive: true, maintainAspectRatio: false,
+          plugins: { legend: { position: 'bottom' } },
+          onClick: (_, elements) => {
+            if (elements.length > 0) {
+              const idx = elements[0].index;
+              const picked = typeEntries[idx][0];
+              APP.selectedCustTypeDrill = APP.selectedCustTypeDrill === picked ? null : picked;
+              renderCurrentPage();
+            }
+          }
+        }
+      });
+
+      // Pareto Chart
+      APP.charts['cust-pareto'] = new Chart(document.getElementById('chart-cust-pareto'), {
+        type: 'bar',
+        data: {
+          labels: top10.map(x => x.name),
+          datasets: [
+            { label: 'รายได้สะสม', data: top10.map(x => x.rev), backgroundColor: '#2563EB', yAxisID: 'y', borderRadius: 4 },
+            { label: '% สะสม', data: top10.map(x => x.cumPct), type: 'line', borderColor: '#F97316', yAxisID: 'y1', tension: 0.2 }
+          ]
+        },
+        options: {
+          responsive: true, maintainAspectRatio: false,
+          scales: { y: { position: 'left' }, y1: { position: 'right', max: 100, grid: { drawOnChartArea: false } } }
+        }
+      });
+    }
+
+    function sortCust(key) {
+      if (APP.custSort.key === key) APP.custSort.dir = APP.custSort.dir === 'asc' ? 'desc' : 'asc';
+      else { APP.custSort.key = key; APP.custSort.dir = 'desc'; }
+      renderCustomersPage(document.getElementById('page-content'));
+    }
+
+    function openCohortModal(fy, y) {
+      const { profiles } = computeCustomerProfiles(APP.filteredJobs);
+      const matched = profiles.filter(p => p.yearsArr[0] === fy && p.yearsArr.includes(y));
+      openDetailModal(`รายชื่อบริษัทกลุ่มปีแรก ${fy} ที่มีงานในปี ${y} (${matched.length} ราย)`, `
+        <div class="space-y-2">
+          ${matched.map(p => `<div class="p-2.5 rounded-lg border border-slate-200 flex justify-between items-center"><div><div class="font-semibold text-blue-700">${p.name}</div><div class="text-xs text-slate-500">${p.id} • ${p.type}</div></div><div class="text-xs font-semibold">${p.jobCount} งาน</div></div>`).join('')}
+        </div>
+      `);
+    }
+
+    function openCustomerModal(custId) {
+      const { profiles } = computeCustomerProfiles(APP.filteredJobs);
+      const p = profiles.find(x => x.id === custId);
+      if (!p) return;
+
+      document.getElementById('cust-modal-title').textContent = p.name;
+      document.getElementById('cust-modal-subtitle').textContent = `Customer ID: ${p.id} • ${p.type} • จังหวัด ${p.province}`;
+
+      document.getElementById('cust-modal-body').innerHTML = `
+        <div class="grid grid-cols-2 md:grid-cols-4 gap-3 text-xs">
+          <div class="p-3 rounded-xl bg-slate-50 border"><div class="text-slate-500">จำนวนงานทั้งหมด</div><div class="text-lg font-bold text-slate-800">${p.jobCount} งาน</div></div>
+          <div class="p-3 rounded-xl bg-teal-50 border border-teal-100"><div class="text-teal-700">รายได้สะสมที่บันทึก</div><div class="text-lg font-bold text-teal-800">${fmtNum(p.revenue)}</div></div>
+          <div class="p-3 rounded-xl bg-blue-50 border border-blue-100"><div class="text-blue-700">รายได้เฉลี่ยต่องาน</div><div class="text-lg font-bold text-blue-800">${p.avgRevPerJob !== null ? fmtNum(p.avgRevPerJob) : '-'}</div></div>
+          <div class="p-3 rounded-xl bg-purple-50 border border-purple-100"><div class="text-purple-700">กลุ่ม RFM</div><div class="text-sm font-bold text-purple-800 mt-1">${p.rfm}</div></div>
+        </div>
+        <div class="text-xs text-slate-600 grid grid-cols-1 md:grid-cols-2 gap-2">
+          <div><strong>วันที่พบครั้งแรก:</strong> ${formatDateTH(p.firstDate)} | <strong>ล่าสุด:</strong> ${formatDateTH(p.lastDate)}</div>
+          <div><strong>ประเภทตัวอย่าง:</strong> ${p.sampleTypesArr.join(', ') || '-'}</div>
+        </div>
+        <div class="h-44 border rounded-xl p-3 bg-white"><canvas id="chart-cust-modal"></canvas></div>
+        <div>
+          <h4 class="font-semibold text-sm text-slate-800 mb-2">ประวัติงาน (Test ID)</h4>
+          <div class="overflow-x-auto border rounded-xl">
+            <table class="w-full text-xs text-left">
+              <thead class="bg-slate-50"><tr><th class="p-2">Test ID</th><th class="p-2">วันที่</th><th class="p-2">ประเภทบริการ</th><th class="p-2 text-right">Revenue</th></tr></thead>
+              <tbody>
+                ${p.jobs.map(j => `<tr class="border-t"><td class="p-2 font-mono">${j.testId}</td><td class="p-2">${formatDateTH(j.date)}</td><td class="p-2">${j.inHouseStatus}</td><td class="p-2 text-right font-semibold">${j.revenue !== null ? fmtNum(j.revenue) : '<span class="text-amber-600">ว่าง</span>'}</td></tr>`).join('')}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      `;
+
+      const m = document.getElementById('customer-modal');
+      m.classList.remove('hidden');
+      m.classList.add('flex');
+
+      destroyChart('cust-modal');
+      APP.charts['cust-modal'] = new Chart(document.getElementById('chart-cust-modal'), {
+        type: 'bar',
+        data: {
+          labels: p.jobs.map(j => j.testId),
+          datasets: [{ label: 'Revenue (หน่วยตามไฟล์)', data: p.jobs.map(j => j.revenue || 0), backgroundColor: '#0D9488', borderRadius: 4 }]
+        },
+        options: { responsive: true, maintainAspectRatio: false }
+      });
+    }
+
+    // =========================================================
+    // PAGE 3: SERVICES & GEOGRAPHY
+    // =========================================================
+    function renderServicesPage(el) {
+      const jobs = APP.filteredJobs;
+      if (!jobs.length) { el.innerHTML = renderEmptyState(); return; }
+
+      const sampleCount = {}, provCount = {}, statusCount = { 'ทำเองอย่างเดียว': 0, 'ส่งต่ออย่างเดียว': 0, 'มีทั้งทำเองและส่งต่อ': 0, 'ไม่ทราบประเภท': 0 };
+      const pgStats = {};
+
+      jobs.forEach(j => {
+        statusCount[j.inHouseStatus] = (statusCount[j.inHouseStatus] || 0) + 1;
+        provCount[j.province] = (provCount[j.province] || 0) + 1;
+        j.sampleTypes.forEach(s => { sampleCount[s] = (sampleCount[s] || 0) + 1; });
+        j.paramGroups.forEach(g => {
+          if (!pgStats[g]) pgStats[g] = { inOnly: 0, outOnly: 0, mixed: 0, exCost: 0 };
+          if (j.inHouseStatus === 'ทำเองอย่างเดียว') pgStats[g].inOnly++;
+          else if (j.inHouseStatus === 'ส่งต่ออย่างเดียว') pgStats[g].outOnly++;
+          else if (j.inHouseStatus === 'มีทั้งทำเองและส่งต่อ') pgStats[g].mixed++;
+          pgStats[g].exCost += j.exCost || 0;
+        });
+      });
+
+      const outRanking = Object.entries(pgStats).map(([g, st]) => {
+        const denom = st.outOnly + st.inOnly;
+        return { group: g, ...st, outPct: denom ? (st.outOnly / denom) * 100 : 0 };
+      }).sort((a, b) => b.outOnly - a.outOnly);
+
+      // Cross-tab Customer Type x Sample Type
+      const cTypes = [...new Set(jobs.map(j => j.customerType))].sort();
+      const sTypes = Object.entries(sampleCount).sort((a, b) => b[1] - a[1]).slice(0, 6).map(x => x[0]);
+      const cross = {};
+      cTypes.forEach(c => { cross[c] = {}; sTypes.forEach(s => cross[c][s] = 0); });
+      jobs.forEach(j => { j.sampleTypes.forEach(s => { if (sTypes.includes(s)) cross[j.customerType][s]++; }); });
+
+      el.innerHTML = `
+        <div class="space-y-5">
+          <div>
+            <h2 class="text-2xl font-bold text-slate-800">วิเคราะห์ผลิตภัณฑ์ บริการ และพื้นที่</h2>
+            <p class="text-xs text-slate-500">วิเคราะห์ประเภทตัวอย่าง บริการทำเอง vs ส่งต่อ และจังหวัดที่มีลูกค้ามาก</p>
+          </div>
+
+          <div class="p-3.5 rounded-xl bg-amber-50 border border-amber-200 text-amber-900 text-xs flex items-start gap-2">
+            <i data-lucide="alert-triangle" class="w-4 h-4 shrink-0 mt-0.5 text-amber-600"></i>
+            <div><strong>ข้อควรระวังเรื่องรายได้:</strong> รายได้อยู่ที่ระดับ Test ID หาก 1 งานมีหลายบริการหรือหลายตัวอย่าง ห้ามบวกรายได้ข้ามหมวดจนเกิดการนับซ้ำ และจังหวัดอาจเป็นที่อยู่บริษัทในใบเสร็จ</div>
+          </div>
+
+          <div class="grid grid-cols-1 lg:grid-cols-3 gap-4">
+            <div class="glass-card p-5"><h3 class="font-semibold text-sm mb-3">ประเภทตัวอย่างที่มีงานมาก</h3><div class="h-60"><canvas id="chart-srv-sample"></canvas></div></div>
+            <div class="glass-card p-5"><h3 class="font-semibold text-sm mb-3">สัดส่วนทำเอง vs ส่งต่อ</h3><div class="h-60"><canvas id="chart-srv-inout"></canvas></div></div>
+            <div class="glass-card p-5"><h3 class="font-semibold text-sm mb-3">จังหวัดที่มีจำนวนงานมากที่สุด</h3><div class="h-60"><canvas id="chart-srv-prov"></canvas></div></div>
+          </div>
+
+          <!-- Cross-tab Heatmap -->
+          <div class="glass-card p-5">
+            <h3 class="font-semibold text-slate-800 text-sm mb-3">Heatmap: ประเภทลูกค้า × ประเภทตัวอย่าง (จำนวนงาน)</h3>
+            <div class="overflow-x-auto">
+              <table class="w-full text-xs border-collapse">
+                <thead>
+                  <tr class="bg-slate-50"><th class="p-2.5 border text-left">ประเภทลูกค้า</th>${sTypes.map(s => `<th class="p-2.5 border text-center">${s}</th>`).join('')}</tr>
+                </thead>
+                <tbody>
+                  ${cTypes.map(c => `
+                    <tr>
+                      <td class="p-2.5 border font-semibold">${c}</td>
+                      ${sTypes.map(s => {
+                        const v = cross[c][s];
+                        const alpha = Math.min(0.85, v / Math.max(1, jobs.length * 0.15));
+                        return `<td class="p-2.5 border text-center font-medium" style="background: rgba(37,99,235,${v ? alpha : 0.02}); color: ${alpha > 0.5 ? '#fff' : '#1e293b'}">${v}</td>`;
+                      }).join('')}
+                    </tr>
+                  `).join('')}
+                </tbody>
+              </table>
+            </div>
+          </div>
+
+          <!-- Outsource Opportunity Ranking -->
+          <div class="glass-card p-5">
+            <h3 class="font-semibold text-slate-800 text-sm mb-1">จัดอันดับบริการส่งต่อที่ควรศึกษาความเป็นไปได้เพิ่มเติม</h3>
+            <p class="text-[11px] text-slate-500 mb-3">สูตรสัดส่วนส่งต่อ = งานส่งต่ออย่างเดียว ÷ (งานส่งต่ออย่างเดียว + งานทำเองอย่างเดียว) × 100 — *ไม่สรุปให้ซื้อเครื่องมือทันที ต้องศึกษาต้นทุน บุคลากร มาตรฐาน และจุดคุ้มทุน</p>
+            <div class="overflow-x-auto">
+              <table class="w-full text-xs text-left border-collapse">
+                <thead class="bg-slate-50 text-slate-600">
+                  <tr>
+                    <th class="p-2.5 border-b">กลุ่มบริการ</th>
+                    <th class="p-2.5 border-b text-right">ส่งต่ออย่างเดียว</th>
+                    <th class="p-2.5 border-b text-right">ทำเองอย่างเดียว</th>
+                    <th class="p-2.5 border-b text-right">งานผสม</th>
+                    <th class="p-2.5 border-b text-right">สัดส่วนส่งต่อ</th>
+                    <th class="p-2.5 border-b text-right">ต้นทุนส่งต่อ (ตามไฟล์)</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  ${outRanking.map(r => `
+                    <tr class="border-b hover:bg-slate-50">
+                      <td class="p-2.5 font-semibold">${r.group}</td>
+                      <td class="p-2.5 text-right text-orange-600 font-bold">${r.outOnly}</td>
+                      <td class="p-2.5 text-right text-teal-700">${r.inOnly}</td>
+                      <td class="p-2.5 text-right text-slate-500">${r.mixed}</td>
+                      <td class="p-2.5 text-right font-semibold">${r.outPct.toFixed(1)}%</td>
+                      <td class="p-2.5 text-right">${fmtNum(r.exCost)}</td>
+                    </tr>
+                  `).join('')}
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      `;
+
+      const sEnt = Object.entries(sampleCount).sort((a, b) => b[1] - a[1]).slice(0, 8);
+      APP.charts['srv-sample'] = new Chart(document.getElementById('chart-srv-sample'), {
+        type: 'bar', data: { labels: sEnt.map(x => x[0]), datasets: [{ label: 'จำนวนงาน', data: sEnt.map(x => x[1]), backgroundColor: '#2563EB', borderRadius: 5 }] },
+        options: { indexAxis: 'y', responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } } }
+      });
+
+      APP.charts['srv-inout'] = new Chart(document.getElementById('chart-srv-inout'), {
+        type: 'doughnut', data: { labels: Object.keys(statusCount), datasets: [{ data: Object.values(statusCount), backgroundColor: ['#0D9488', '#F97316', '#7C3AED', '#94A3B8'] }] },
+        options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { position: 'bottom' } } }
+      });
+
+      const pEnt = Object.entries(provCount).sort((a, b) => b[1] - a[1]).slice(0, 7);
+      APP.charts['srv-prov'] = new Chart(document.getElementById('chart-srv-prov'), {
+        type: 'bar', data: { labels: pEnt.map(x => x[0]), datasets: [{ label: 'จำนวนงาน', data: pEnt.map(x => x[1]), backgroundColor: '#7C3AED', borderRadius: 5 }] },
+        options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } } }
+      });
+    }
+
+    // =========================================================
+    // PAGE 4: FACEBOOK INSIGHTS
+    // =========================================================
+    function renderFacebookPage(el) {
+      if (!APP.fbPosts.length) {
+        el.innerHTML = renderEmptyState('ยังไม่ได้นำเข้าไฟล์ Facebook Insights CSV', 'กรุณาอัปโหลดไฟล์ CSV จาก Meta Business Suite หรือกดโหลดข้อมูลตัวอย่างจำลองเพื่อดูการวิเคราะห์โพสต์');
+        return;
+      }
+
+      const posts = APP.fbPosts;
+      const totImp = posts.reduce((s, p) => s + p.impressions, 0);
+      const totInt = posts.reduce((s, p) => s + p.interactions, 0);
+      const totShare = posts.reduce((s, p) => s + p.shares, 0);
+      const totSave = posts.reduce((s, p) => s + p.saves, 0);
+      const totComm = posts.reduce((s, p) => s + p.comments, 0);
+
+      const engRate = fmtPct(totInt, totImp, 2);
+      const shareRate = fmtPct(totShare, totImp, 2);
+      const saveRate = fmtPct(totSave, totImp, 2);
+
+      // By post type
+      const typeMap = {};
+      posts.forEach(p => {
+        if (!typeMap[p.type]) typeMap[p.type] = { count: 0, imp: 0, int: 0 };
+        typeMap[p.type].count++;
+        typeMap[p.type].imp += p.impressions;
+        typeMap[p.type].int += p.interactions;
+      });
+
+      // By topic
+      const topicMap = {};
+      posts.forEach(p => {
+        if (!topicMap[p.category]) topicMap[p.category] = { count: 0, imp: 0, int: 0, share: 0, save: 0 };
+        topicMap[p.category].count++;
+        topicMap[p.category].imp += p.impressions;
+        topicMap[p.category].int += p.interactions;
+        topicMap[p.category].share += p.shares;
+        topicMap[p.category].save += p.saves;
+      });
+
+      el.innerHTML = `
+        <div class="space-y-5">
+          <div>
+            <h2 class="text-2xl font-bold text-slate-800">Facebook Insights</h2>
+            <p class="text-xs text-slate-500">วิเคราะห์การมองเห็นและการมีส่วนร่วมจากไฟล์: ${APP.fbFileName}</p>
+          </div>
+
+          <div class="p-3.5 rounded-xl bg-purple-50 border border-purple-200 text-purple-900 text-xs flex items-start gap-2">
+            <i data-lucide="info" class="w-4 h-4 shrink-0 mt-0.5 text-purple-600"></i>
+            <div><strong>ข้อจำกัดสำคัญ:</strong> ห้ามเชื่อมผู้ชม Facebook กับ Customer ID หรือ Test ID ใน Logbook และยอดในไฟล์ CSV อาจเป็นยอดสะสมตลอดอายุโพสต์</div>
+          </div>
+
+          <div class="grid grid-cols-2 lg:grid-cols-6 gap-3">
+            <div class="glass-card p-4"><div class="text-[11px] text-slate-500">จำนวนโพสต์</div><div class="text-2xl font-bold text-slate-800">${posts.length}</div></div>
+            <div class="glass-card p-4"><div class="text-[11px] text-slate-500">Impressions</div><div class="text-xl font-bold text-blue-700">${fmtNum(totImp)}</div></div>
+            <div class="glass-card p-4"><div class="text-[11px] text-slate-500">Interactions</div><div class="text-xl font-bold text-teal-700">${fmtNum(totInt)}</div></div>
+            <div class="glass-card p-4"><div class="text-[11px] text-slate-500">Engagement Rate</div><div class="text-xl font-bold text-purple-700">${engRate}</div></div>
+            <div class="glass-card p-4"><div class="text-[11px] text-slate-500">Share / Save Rate</div><div class="text-lg font-bold text-orange-600">${shareRate} / ${saveRate}</div></div>
+            <div class="glass-card p-4"><div class="text-[11px] text-slate-500">CTR (Click Rate)</div><div class="text-sm font-bold text-slate-500 mt-1">${APP.fbHasClicks ? 'คำนวณได้' : 'ไม่มีข้อมูลคลิก'}</div></div>
+          </div>
+
+          <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
+            <div class="glass-card p-5"><h3 class="font-semibold text-sm mb-3">เปรียบเทียบรูปแบบโพสต์ (Impressions & Interactions)</h3><div class="h-60"><canvas id="chart-fb-type"></canvas></div></div>
+            <div class="glass-card p-5"><h3 class="font-semibold text-sm mb-3">การมีส่วนร่วมตามหมวดหัวข้อโพสต์</h3><div class="h-60"><canvas id="chart-fb-topic"></canvas></div></div>
+          </div>
+
+          <div class="glass-card p-5">
+            <h3 class="font-semibold text-slate-800 text-sm mb-3">ตารางโพสต์และหมวดหมู่ (แก้ไขหมวดได้)</h3>
+            <div class="overflow-x-auto max-h-96 custom-scrollbar">
+              <table class="w-full text-xs text-left border-collapse">
+                <thead class="bg-slate-50 sticky top-0"><tr><th class="p-2.5 border-b">ข้อความโพสต์</th><th class="p-2.5 border-b">รูปแบบ</th><th class="p-2.5 border-b">หมวดหัวข้อ</th><th class="p-2.5 border-b text-right">Impressions</th><th class="p-2.5 border-b text-right">Interactions</th></tr></thead>
+                <tbody>
+                  ${posts.map(p => `
+                    <tr class="border-b hover:bg-slate-50">
+                      <td class="p-2.5 max-w-xs truncate" title="${p.text}">${p.text}</td>
+                      <td class="p-2.5">${p.type}</td>
+                      <td class="p-2.5">
+                        <select onchange="updateFbCategory('${p.id}', this.value)" class="text-xs border rounded px-1.5 py-0.5 bg-white">
+                          ${['ความปลอดภัยอาหาร','การทดสอบและบริการ','ความรู้ด้านผลิตภัณฑ์','งานวิจัยและนวัตกรรม','ข่าวและกิจกรรม','อื่น ๆ'].map(c => `<option value="${c}" ${p.category === c ? 'selected' : ''}>${c}</option>`).join('')}
+                        </select>
+                      </td>
+                      <td class="p-2.5 text-right">${fmtNum(p.impressions)}</td>
+                      <td class="p-2.5 text-right font-semibold text-teal-700">${fmtNum(p.interactions)}</td>
+                    </tr>
+                  `).join('')}
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      `;
+
+      const tKeys = Object.keys(typeMap);
+      APP.charts['fb-type'] = new Chart(document.getElementById('chart-fb-type'), {
+        type: 'bar',
+        data: {
+          labels: tKeys,
+          datasets: [
+            { label: 'Impressions', data: tKeys.map(k => typeMap[k].imp), backgroundColor: '#2563EB', borderRadius: 5 },
+            { label: 'Interactions', data: tKeys.map(k => typeMap[k].int), backgroundColor: '#F97316', borderRadius: 5 }
+          ]
+        },
+        options: { responsive: true, maintainAspectRatio: false }
+      });
+
+      const tpKeys = Object.keys(topicMap);
+      APP.charts['fb-topic'] = new Chart(document.getElementById('chart-fb-topic'), {
+        type: 'bar',
+        data: { labels: tpKeys, datasets: [{ label: 'Interactions', data: tpKeys.map(k => topicMap[k].int), backgroundColor: '#7C3AED', borderRadius: 5 }] },
+        options: { indexAxis: 'y', responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } } }
+      });
+    }
+
+    function updateFbCategory(postId, cat) {
+      APP.fbPostCategories[postId] = cat;
+      const p = APP.fbPosts.find(x => x.id === postId);
+      if (p) p.category = cat;
+      renderFacebookPage(document.getElementById('page-content'));
+    }
+
+    // =========================================================
+    // PAGE 5: MARKETING STRATEGY
+    // =========================================================
+    function renderStrategyPage(el) {
+      const jobs = APP.filteredJobs;
+      const { profiles } = computeCustomerProfiles(jobs);
+      const topType = Object.entries(jobs.reduce((m, j) => { m[j.customerType] = (m[j.customerType] || 0) + 1; return m; }, {})).sort((a, b) => b[1] - a[1])[0]?.[0] || 'ข้อมูลไม่พอ';
+      const topSample = Object.entries(jobs.reduce((m, j) => { j.sampleTypes.forEach(s => m[s] = (m[s] || 0) + 1); return m; }, {})).sort((a, b) => b[1] - a[1])[0]?.[0] || 'ข้อมูลไม่พอ';
+      const topProv = Object.entries(jobs.reduce((m, j) => { m[j.province] = (m[j.province] || 0) + 1; return m; }, {})).sort((a, b) => b[1] - a[1])[0]?.[0] || 'ข้อมูลไม่พอ';
+      const lapsed = profiles.filter(p => p.rfm === 'เคยใช้บ่อยแต่ห่างหาย').length;
+
+      const items = [
+        { title: '1. กลุ่มลูกค้าเป้าหมายหลัก', src: 'Logbook', found: `กลุ่ม "${topType}" มีสัดส่วนงานสูงที่สุดในข้อมูล`, action: 'จัดทำชุดสื่อนำเสนอและข้อเสนอที่เหมาะกับความต้องการของกลุ่มนี้โดยเฉพาะ', kpi: 'จำนวนงานและรายได้จากกลุ่มเป้าหมาย' },
+        { title: '2. ผลิตภัณฑ์หลักและรอง', src: 'Logbook', found: `ประเภทตัวอย่าง "${topSample}" มีปริมาณงานสูงเด่นชัด`, action: 'สื่อสารจุดแข็งและความเชี่ยวชาญด้านการทดสอบผลิตภัณฑ์หลัก พร้อมแนะนำพารามิเตอร์ที่เกี่ยวข้อง', kpi: 'จำนวนตัวอย่างที่ส่งทดสอบในหมวดหลัก' },
+        { title: '3. แนวทางชวนลูกค้าเดิมกลับมา', src: 'Logbook', found: `พบกลุ่มลูกค้าเคยใช้บ่อยแต่ห่างหายจำนวน ${lapsed} บริษัท`, action: 'จัดทำแคมเปญติดตามสอบถามความพึงพอใจและแจ้งเตือนรอบการทดสอบประจำปี', kpi: 'อัตราการกลับมาใช้ซ้ำ (Repeat Rate)' },
+        { title: '4. การเลือกพื้นที่ทำตลาด', src: 'Logbook', found: `พื้นที่จังหวัด "${topProv}" มีจำนวนงานกระจุกตัวสูงสุด`, action: 'ใช้พื้นที่หลักเป็นฐานอ้างอิงในการขยายตลาดไปยังจังหวัดใกล้เคียง', kpi: 'จำนวนบริษัทที่ระบุรหัสได้ในพื้นที่ใหม่' },
+        { title: '5. บริการส่งต่อที่ควรศึกษาความเป็นไปได้', src: 'Logbook', found: 'พบรายการส่งต่อบางกลุ่มที่มีความต้องการต่อเนื่อง', action: 'ศึกษาต้นทุนเครื่องมือ บุคลากร มาตรฐาน และจุดคุ้มทุนก่อนตัดสินใจลงทุน', kpi: 'ผลการศึกษาความเป็นไปได้ทางธุรกิจ' },
+        { title: '6. หัวข้อและรูปแบบ Facebook ที่ควรทดลอง', src: 'Facebook Insights', found: `มีข้อมูลโพสต์ ${APP.fbPosts.length} โพสต์สำหรับเปรียบเทียบการมีส่วนร่วม`, action: 'ทดลองผลิตเนื้อหาให้ความรู้และเบื้องหลังห้องปฏิบัติการในรูปแบบ Reels และอินโฟกราฟิก', kpi: 'Engagement Rate, Share Rate, Save Rate' },
+        { title: '7. แนวคิดโปรโมชั่นแบบไม่กำหนดส่วนลดล่วงหน้า', src: 'Logbook + Facebook', found: 'ยังไม่มีข้อมูลต้นทุนและกำไรสุทธิต่อการทดสอบ', action: 'ใช้แนวคิดให้คำปรึกษาการเตรียมตัวอย่างเบื้องต้นหรือแพ็กเกจตรวจครบชุดโดยไม่หั่นราคา', kpi: 'จำนวนผู้สอบถามบริการผ่านช่องทางติดต่อ' }
+      ];
+
+      el.innerHTML = `
+        <div class="space-y-5">
+          <div>
+            <h2 class="text-2xl font-bold text-slate-800">กลยุทธ์การตลาด (Marketing Strategy)</h2>
+            <p class="text-xs text-slate-500">ข้อเสนอที่เชื่อมโยงจากข้อมูลจริง โดยแยกแหล่งหลักฐาน Logbook และ Facebook อย่างชัดเจน</p>
+          </div>
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+            ${items.map(it => `
+              <div class="glass-card p-5 space-y-2.5">
+                <div class="flex items-center justify-between">
+                  <h3 class="font-bold text-slate-800 text-sm">${it.title}</h3>
+                  <span class="px-2 py-0.5 rounded-full text-[10px] font-semibold ${it.src.includes('Facebook') ? 'bg-purple-100 text-purple-700' : 'bg-blue-100 text-blue-700'}">${it.src}</span>
+                </div>
+                <div class="text-xs text-slate-600"><strong>สิ่งที่พบ:</strong> ${it.found}</div>
+                <div class="text-xs text-slate-700"><strong>แนวทางดำเนินงาน:</strong> ${it.action}</div>
+                <div class="text-xs text-teal-700 font-medium"><strong>ตัวชี้วัดที่ติดตาม:</strong> ${it.kpi}</div>
+              </div>
+            `).join('')}
+          </div>
+        </div>
+      `;
+    }
+
+    // =========================================================
+    // PAGE 6: CAMPAIGN STUDIO
+    // =========================================================
+    function renderCampaignPage(el) {
+      const sampleOpts = [...new Set(APP.allJobs.flatMap(j => j.sampleTypes))];
+      const defaultService = sampleOpts[0] || 'การทดสอบความปลอดภัยอาหาร';
+
+      el.innerHTML = `
+        <div class="space-y-5">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <h2 class="text-2xl font-bold text-slate-800">Campaign Studio</h2>
+              <p class="text-xs text-slate-500">ตัวช่วยสร้างร่างแคมเปญและโพสต์ Facebook 5 ขั้นตอน</p>
+            </div>
+            <span class="px-3 py-1 rounded-full bg-blue-50 border border-blue-200 text-blue-700 text-xs font-semibold">ร่างจากระบบกฎอัตโนมัติ (Rule-based)</span>
+          </div>
+
+          <div class="grid grid-cols-1 lg:grid-cols-5 gap-5">
+            <div class="lg:col-span-2 glass-card p-5 space-y-3.5 text-xs">
+              <div>
+                <label class="font-semibold text-slate-700 block mb-1">1. กลุ่มเป้าหมาย</label>
+                <select id="cs-target" class="w-full p-2.5 border rounded-xl bg-slate-50">
+                  <option value="ลูกค้าที่มีงานซ้ำ">ลูกค้าที่มีงานซ้ำ</option>
+                  <option value="ลูกค้าที่มีงานเดียวในช่วงข้อมูล">ลูกค้าที่มีงานเดียวในช่วงข้อมูล</option>
+                  <option value="กลุ่มนิติบุคคล">กลุ่มนิติบุคคล</option>
+                  <option value="กลุ่มมหาวิทยาลัย">กลุ่มมหาวิทยาลัย</option>
+                  <option value="ผู้ประกอบการใหม่">ผู้ประกอบการใหม่</option>
+                </select>
+              </div>
+              <div>
+                <label class="font-semibold text-slate-700 block mb-1">2. เป้าหมายแคมเปญ</label>
+                <select id="cs-goal" class="w-full p-2.5 border rounded-xl bg-slate-50">
+                  <option value="แนะนำบริการ">แนะนำบริการ</option>
+                  <option value="ให้ความรู้">ให้ความรู้</option>
+                  <option value="เพิ่มการมองเห็น">เพิ่มการมองเห็น</option>
+                  <option value="ชวนลูกค้าเดิมกลับมา">ชวนลูกค้าเดิมกลับมา</option>
+                  <option value="กระตุ้นการสอบถาม">กระตุ้นการสอบถาม</option>
+                </select>
+              </div>
+              <div>
+                <label class="font-semibold text-slate-700 block mb-1">3. บริการหรือผลิตภัณฑ์</label>
+                <input id="cs-service" type="text" value="${defaultService}" class="w-full p-2.5 border rounded-xl bg-slate-50" />
+              </div>
+              <div>
+                <label class="font-semibold text-slate-700 block mb-1">4. รูปแบบสื่อ</label>
+                <select id="cs-format" class="w-full p-2.5 border rounded-xl bg-slate-50">
+                  <option value="รูปภาพ Facebook">รูปภาพ Facebook (Infographic)</option>
+                  <option value="Reels">Reels (วิดีโอสั้น)</option>
+                  <option value="โพสต์ให้ความรู้">โพสต์ให้ความรู้</option>
+                  <option value="โพสต์แนะนำบริการ">โพสต์แนะนำบริการ</option>
+                </select>
+              </div>
+              <button onclick="generateCampaignDraft()" class="w-full py-3 rounded-xl bg-gradient-to-r from-blue-600 to-purple-600 text-white font-semibold text-sm shadow-md hover:opacity-95 transition">5. สร้างร่างแคมเปญ</button>
+            </div>
+
+            <div class="lg:col-span-3 glass-card p-5 space-y-3">
+              <div class="flex items-center justify-between">
+                <h3 class="font-bold text-slate-800 text-sm">ผลลัพธ์ร่างแคมเปญ (แก้ไขได้)</h3>
+                <button onclick="copyText(document.getElementById('cs-output').value)" class="px-3 py-1.5 rounded-lg bg-teal-600 hover:bg-teal-700 text-white text-xs font-semibold flex items-center gap-1.5">
+                  <i data-lucide="copy" class="w-3.5 h-3.5"></i> คัดลอกข้อความ
+                </button>
+              </div>
+              <textarea id="cs-output" rows="16" class="w-full p-4 border rounded-xl text-xs leading-relaxed text-slate-700 bg-slate-50 focus:outline-none focus:ring-2 focus:ring-blue-500" placeholder="กดปุ่ม 'สร้างร่างแคมเปญ' ทางด้านซ้ายเพื่อสร้างข้อความโพสต์และแนวทางภาพ/คลิป..."></textarea>
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    function generateCampaignDraft() {
+      const target = document.getElementById('cs-target').value;
+      const goal = document.getElementById('cs-goal').value;
+      const service = document.getElementById('cs-service').value || 'บริการทดสอบห้องปฏิบัติการ';
+      const format = document.getElementById('cs-format').value;
+
+      const draft = `[ร่างแคมเปญ — ระบบกฎอัตโนมัติ (Rule-based)]
+ชื่อแคมเปญ: INFLI ชวนรู้ & มั่นใจคุณภาพด้าน "${service}"
+กลุ่มเป้าหมาย: ${target}
+เป้าหมาย: ${goal}
+รูปแบบสื่อ: ${format}
+
+--- หัวข้อโพสต์ (Headline) ---
+ยกระดับความมั่นใจใน "${service}" ด้วยผลทดสอบมาตรฐานจากห้องปฏิบัติการ INFLI
+
+--- Caption ---
+สำหรับ${target} ที่กำลังมองหาแนวทางการตรวจสอบคุณภาพด้าน "${service}" อย่างเป็นระบบ ห้องปฏิบัติการ INFLI พร้อมให้คำปรึกษาและบริการตรวจวิเคราะห์ตามมาตรฐานเพื่อช่วยสนับสนุนการพัฒนาผลิตภัณฑ์ของคุณ
+
+จุดเด่นที่ควรคำนึงถึงก่อนส่งตัวอย่าง:
+✅ เตรียมตัวอย่างให้ถูกต้องตามประเภทผลิตภัณฑ์
+✅ เลือกพารามิเตอร์ที่สอดคล้องกับเป้าหมายการใช้งาน
+✅ ตรวจสอบรอบระยะเวลาการทดสอบล่วงหน้า
+
+สนใจสอบถามรายละเอียดเพิ่มเติมหรือปรึกษาการส่งตัวอย่าง ติดต่อ INFLI ได้ทางข้อความเพจ (Inbox) ได้เลยครับ
+
+--- แนวทางภาพ / คลิป (${format}) ---
+${format === 'Reels' ? '• ความยาว 30-45 วินาที เริ่มด้วยคำถามสั้นๆ 3 วินาทีแรก\n• ตัดภาพเบื้องหลังการทำงานในห้องปฏิบัติการและข้อความสรุป 3 ข้อ' : '• อินโฟกราฟิกโทนฟ้า-เขียวอมฟ้า อ่านง่ายบนมือถือ\n• ใช้ 1 ภาพหลัก + 3 จุดเด่น + ปุ่มชวนทักแชต'}
+
+--- ตัวชี้วัดหลังเผยแพร่ ---
+Impressions, Engagement Rate, Share Rate, Save Rate และจำนวนข้อความสอบถามจริง (ไม่เชื่อมโยงตัวบุคคลกับ Logbook)`;
+
+      document.getElementById('cs-output').value = draft;
+      showToast('สร้างร่างแคมเปญเรียบร้อยแล้ว', 'success');
+    }
+
+    // =========================================================
+    // PAGE 7: ADVANCED ANALYTICS TOOLS (ACCORDION)
+    // =========================================================
+    function renderToolsPage(el) {
+      const tools = [
+        { name: '1. Descriptive Analysis', summary: 'สรุปค่าพื้นฐาน เช่น จำนวนงาน รายได้รวม ค่าเฉลี่ย และค่ามัธยฐาน', formula: 'Mean = Σx / n (เฉพาะงานที่ Revenue ไม่ว่าง)' },
+        { name: '2. Repeat Rate Analysis', summary: 'วัดสัดส่วนบริษัทที่มีงาน ≥ 2 Test ID เทียบกับบริษัทที่ระบุรหัสได้ทั้งหมด', formula: 'Repeat Rate = (บริษัทที่มี ≥ 2 Test ID ÷ บริษัทที่ระบุรหัสได้) × 100' },
+        { name: '3. RFM & Customer Segmentation', summary: 'แบ่งกลุ่มลูกค้าตามความล่าสุด (Recency) ความถี่ (Frequency) และรายได้สะสม (Monetary)', formula: 'Recency = วันอ้างอิงล่าสุด − วันใช้บริการล่าสุด' },
+        { name: '4. Cohort & Pareto Analysis', summary: 'ดูการกลับมาใช้ข้ามปีตามปีแรกที่พบ และความกระจุกตัวของรายได้ในกลุ่มบริษัท Top', formula: 'Retention = บริษัทกลุ่มปีแรกที่มีงานในปีที่ดู ÷ บริษัทกลุ่มปีแรก × 100' },
+        { name: '5. Growth Rate', summary: 'เปรียบเทียบการเปลี่ยนแปลงรายปี/รายเดือนเมื่อฐานปีก่อนเป็นบวกเท่านั้น', formula: 'Growth = ((ค่าปีปัจจุบัน − ค่าปีก่อน) ÷ ค่าปีก่อน) × 100' },
+        { name: '6. K-means / ARIMA / Multiple Regression (แบบทดลอง)', summary: 'เครื่องมือทดลองขั้นสูง: ต้องตรวจความครบถ้วนของข้อมูลรายเดือนและจำนวนตัวอย่างก่อนนำไปใช้จริง', formula: 'แสดงคำเตือนหากจำนวนเดือนไม่พอหรือรายได้ขาดหาย (ห้ามรับประกันความแม่นยำในอนาคต)' }
+      ];
+
+      el.innerHTML = `
+        <div class="space-y-4">
+          <div>
+            <h2 class="text-2xl font-bold text-slate-800">เครื่องมือวิเคราะห์และสถิติเพิ่มเติม</h2>
+            <p class="text-xs text-slate-500">คลิกเพื่อเปิดดูคำอ่านผลภาษาไทยและสูตรคำนวณ</p>
+          </div>
+          <div class="space-y-2.5">
+            ${tools.map(t => `
+              <details class="glass-card p-4 group">
+                <summary class="font-semibold text-sm text-slate-800 cursor-pointer flex items-center justify-between">
+                  <span>${t.name}</span>
+                  <span class="text-xs text-blue-600 group-open:hidden">เปิดดูรายละเอียด</span>
+                </summary>
+                <div class="mt-3 pt-3 border-t text-xs text-slate-600 space-y-1.5">
+                  <div><strong>คำอธิบาย:</strong> ${t.summary}</div>
+                  <div class="p-2.5 rounded-lg bg-slate-50 font-mono text-slate-800 border">${t.formula}</div>
+                </div>
+              </details>
+            `).join('')}
+          </div>
+        </div>
+      `;
+    }
+
+    // =========================================================
+    // PAGE 8: DATA QUALITY REPORT
+    // =========================================================
+    function renderQualityPage(el) {
+      if (!APP.excelFiles.length) { el.innerHTML = renderEmptyState('ยังไม่มีรายงานคุณภาพข้อมูล', 'กรุณาอัปโหลดไฟล์ Excel Logbook เพื่อตรวจสอบคุณภาพข้อมูล'); return; }
+      el.innerHTML = `
+        <div class="space-y-5">
+          <div>
+            <h2 class="text-2xl font-bold text-slate-800">ตรวจสอบคุณภาพข้อมูล (Data Quality Report)</h2>
+            <p class="text-xs text-slate-500">พบ Test ID ซ้ำข้ามไฟล์ที่ถูกตัดออกเพื่อป้องกันการนับซ้ำ: <strong>${APP.dupCrossFiles || 0} รายการ</strong></p>
+          </div>
+          <div class="grid grid-cols-1 gap-4">
+            ${APP.excelFiles.map(f => `
+              <div class="glass-card p-5 space-y-3">
+                <div class="flex flex-wrap items-center justify-between gap-2 border-b pb-2">
+                  <div class="font-bold text-slate-800">${f.name}</div>
+                  <span class="text-xs px-2.5 py-0.5 rounded-full ${f.active ? 'bg-teal-100 text-teal-800' : 'bg-slate-200 text-slate-600'}">${f.active ? 'เปิดใช้งานอยู่' : 'ปิดไว้'}</span>
+                </div>
+                <div class="text-xs text-slate-600">ชีตที่พบ: <strong>${f.quality.sheets.join(', ')}</strong></div>
+                <div class="grid grid-cols-2 md:grid-cols-4 gap-3 text-xs">
+                  <div class="p-2.5 rounded-lg bg-slate-50 border">งานที่ไม่ซ้ำ (Test ID): <strong>${f.jobs.length}</strong></div>
+                  <div class="p-2.5 rounded-lg bg-amber-50 border border-amber-200">ไม่มี Customer ID: <strong>${f.quality.missingCustId}</strong></div>
+                  <div class="p-2.5 rounded-lg bg-rose-50 border border-rose-200">Revenue ว่าง: <strong>${f.quality.missingRevenue}</strong></div>
+                  <div class="p-2.5 rounded-lg bg-blue-50 border border-blue-200">Revenue เป็น 0: <strong>${f.quality.zeroRevenue}</strong></div>
+                  <div class="p-2.5 rounded-lg bg-slate-50 border">Test ID ซ้ำในไฟล์: <strong>${f.quality.dupTestIdsInFile}</strong></div>
+                  <div class="p-2.5 rounded-lg bg-slate-50 border">วันที่ว่าง: <strong>${f.quality.missingDate}</strong></div>
+                  <div class="p-2.5 rounded-lg bg-slate-50 border">Sample เชื่อมไม่ได้: <strong>${f.quality.unlinkedSample}</strong></div>
+                  <div class="p-2.5 rounded-lg bg-slate-50 border">Parameter เชื่อมไม่ได้: <strong>${f.quality.unlinkedParam}</strong></div>
+                </div>
+              </div>
+            `).join('')}
+          </div>
+        </div>
+      `;
+    }
+
+    // =========================================================
+    // PAGE 9: USER GUIDE
+    // =========================================================
+    function renderGuidePage(el) {
+      el.innerHTML = `
+        <div class="space-y-4 max-w-3xl">
+          <h2 class="text-2xl font-bold text-slate-800">คู่มือการใช้งาน INFLI Marketing Analytics & Strategy</h2>
+          <div class="glass-card p-5 space-y-3 text-sm text-slate-700">
+            <h3 class="font-bold text-blue-700">ขั้นตอนที่ 1: นำเข้าข้อมูล</h3>
+            <p class="text-xs">กดปุ่ม <strong>"นำเข้าไฟล์ / จัดการข้อมูล"</strong> ด้านซ้ายมือ สามารถเลือกไฟล์ Excel Logbook (.xlsx) ได้หลายปีพร้อมกัน และอัปโหลดไฟล์ Facebook Insights CSV แยกต่างหาก ข้อมูลทั้งหมดจะประมวลผลในเบราว์เซอร์ของคุณ 100% ไม่มีการส่งออกไปยังเซิร์ฟเวอร์ภายนอก</p>
+            <h3 class="font-bold text-teal-700 pt-2">ขั้นตอนที่ 2: ตรวจสอบคุณภาพข้อมูล</h3>
+            <p class="text-xs">ไปที่เมนู <strong>"ตรวจสอบคุณภาพข้อมูล"</strong> เพื่อดูว่าไฟล์มีชีตครบหรือไม่ มี Test ID ซ้ำหรือ Revenue ว่างกี่รายการ</p>
+            <h3 class="font-bold text-purple-700 pt-2">ขั้นตอนที่ 3: วิเคราะห์และกรองข้อมูล</h3>
+            <p class="text-xs">ใช้แถบตัวกรองด้านบนเพื่อเลือกดูเฉพาะปี ประเภทลูกค้า บริการ หรือจังหวัด ในหน้าวิเคราะห์ลูกค้าสามารถคลิกสีในกราฟ Donut เพื่อกรองรายชื่อบริษัท และคลิกชื่อบริษัทเพื่อดูประวัติ Test ID ได้ทันที</p>
+            <h3 class="font-bold text-orange-600 pt-2">ขั้นตอนที่ 4: สร้างร่างแคมเปญใน Campaign Studio</h3>
+            <p class="text-xs">เลือกกลุ่มเป้าหมาย เป้าหมาย บริการ และรูปแบบโพสต์ จากนั้นกดสร้างร่างแคมเปญ สามารถแก้ไขและคัดลอกข้อความไปใช้งานได้ทันที</p>
+          </div>
+        </div>
+      `;
+    }
+
+    // =========================================================
+    // INIT
+    // =========================================================
+    window.addEventListener('DOMContentLoaded', () => {
+      renderCurrentPage();
+      lucide.createIcons();
+    });
+  </script>
+</body>
+</html>
